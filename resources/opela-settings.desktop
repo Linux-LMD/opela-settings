@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Réglages
+Comment=Configurer le bureau Opela
+Exec=opela-settings
+Categories=Settings;
+OnlyShowIn=Opela;
