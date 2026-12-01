@@ -53,11 +53,28 @@ SettingsPage {
 
         SettingsRow {
             icon: Icons.taskbar
+            title: "Position de la barre des tâches"
+            subtitle: "Bord de l'écran où se place la barre."
+
+            SegmentedControl {
+                options: [{ value: DesktopSettings.BOTTOM, label: "Bas" },
+                          { value: DesktopSettings.TOP, label: "Haut" },
+                          { value: DesktopSettings.LEFT, label: "Gauche" },
+                          { value: DesktopSettings.RIGHT, label: "Droite" }]
+                value: DesktopSettings.panelEdge
+                onPicked: edge => DesktopSettings.panelEdge = edge
+            }
+        }
+
+        SettingsRow {
+            icon: Icons.taskbar
             title: "Alignement de la barre des tâches"
             subtitle: "Position des icônes d'applications."
 
             SegmentedControl {
-                options: [{ value: "left", label: "Gauche" }, { value: "center", label: "Centre" }]
+                readonly property bool vertical: DesktopSettings.panelEdge === DesktopSettings.LEFT
+                                                 || DesktopSettings.panelEdge === DesktopSettings.RIGHT
+                options: [{ value: "left", label: vertical ? "Haut" : "Gauche" }, { value: "center", label: "Centre" }]
                 value: DesktopSettings.taskbarAlignment
                 onPicked: alignment => DesktopSettings.taskbarAlignment = alignment
             }

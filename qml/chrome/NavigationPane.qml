@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
-import QtQuick
+
 import Opela.Settings
+import QtQuick
 
 // Colonne de gauche : recherche et liste des catégories.
 Item {

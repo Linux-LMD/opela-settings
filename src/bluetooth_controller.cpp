@@ -19,9 +19,7 @@ int strength_of(const std::optional<qint16>& rssi) {
 }
 
 // Les codes d'appairage gardent leurs zéros de tête.
-QString six_digits(quint32 passkey) {
-  return QString::number(passkey).rightJustified(6, u'0');
-}
+QString six_digits(quint32 passkey) { return QString::number(passkey).rightJustified(6, u'0'); }
 
 bool by_name(const BluetoothDeviceModel::Entry& left, const BluetoothDeviceModel::Entry& right) {
   const int order = QString::localeAwareCompare(left.name, right.name);
@@ -245,7 +243,9 @@ void BluetoothController::refresh() {
     } else if (!device.blocked && (device.rssi || pairing)) {
       // Sans signal, c'est un vieil appareil que BlueZ garde en mémoire.
       if (!device.named) ++unnamed;
-      if (device.named || show_unnamed_ || pairing) nearby.append(entry);
+      if (device.named || show_unnamed_ || pairing) {
+        nearby.append(entry);
+      }
     }
   }
 
@@ -343,8 +343,8 @@ void BluetoothController::finish_operation(const QDBusObjectPath& device, const 
                              : method == u"Connect"_s ? u"de connecter"_s
                                                       : u"de déconnecter"_s;
       // L'appareil peut avoir disparu entre-temps : son nom n'est alors plus connu.
-      const QString name = names_.contains(path) ? u"« %1 »"_s.arg(names_.value(path))
-                                                 : u"l'appareil"_s;
+      const QString name =
+          names_.contains(path) ? u"« %1 »"_s.arg(names_.value(path)) : u"l'appareil"_s;
       report(u"Impossible %1 %2 : %3"_s.arg(action, name, error.message()));
     }
   } else if (method == u"Pair"_s) {
