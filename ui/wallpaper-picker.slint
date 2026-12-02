@@ -1,0 +1,57 @@
+// Vignettes des fonds d'écran proposés (mêmes clés que `opela::theme`), sur une ou plusieurs lignes.
+//
+// Propriétés : value (clé courante ; à normaliser par l'appelant : une clé inconnue est le premier fond), options ([Wallpaper] :
+// key, label, top, bottom). Rappel : picked(string) avec la clé choisie.
+import { Pressable } from "pressable.slint";
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export struct Wallpaper { key: string, label: string, top: color, bottom: color }
+
+export component WallpaperPicker inherits HorizontalLayout {
+    in property <[Wallpaper]> options;
+    in property <string> value;
+
+    callback picked(string);
+
+    alignment: start;
+    spacing: 12px;
+
+    for option in root.options: Pressable {
+        property <bool> current: root.value == option.key;
+        preferred-width: 128px;
+        preferred-height: 108px;
+        accessible-name: option.label;
+        accessible-role: radio-button;
+        accessible-checkable: true;
+        accessible-checked: current;
+        clicked => { root.picked(option.key); }
+
+        Rectangle {
+            visible: parent.current;
+            height: 86px;
+            border-radius: 11px;
+            background: transparent;
+            border-width: 2px;
+            border-color: SettingsTheme.accent;
+        }
+
+        Rectangle {
+            x: 4px;
+            y: 4px;
+            width: 120px;
+            height: 78px;
+            border-radius: 8px;
+            background: @linear-gradient(180deg, option.top 0%, option.bottom 100%);
+        }
+
+        Label {
+            y: 90px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: option.label;
+            font-size: SettingsTheme.font-small;
+            font-weight: 500;
+        }
+    }
+}

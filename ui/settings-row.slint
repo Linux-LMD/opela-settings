@@ -1,0 +1,91 @@
+// Une ligne de réglage : icône, titre, explication, et un contrôle (un seul enfant).
+// Le contrôle est à droite ; il passe sous le texte si `stacked`.
+//
+// Propriétés : icon (tracé, cf. Icons), icon-backdrop (tracé pâle sous l'icône, ex. jauge non
+// remplie), title, subtitle, stacked, separator (trait au-dessus ; vrai sauf pour la première ligne
+// de la carte).
+import { Icon } from "icon.slint";
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component SettingsRow inherits Rectangle {
+    in property <string> icon;
+    in property <string> icon-backdrop;
+    in property <string> title;
+    in property <string> subtitle;
+    in property <bool> stacked: false;
+    in property <bool> separator: self.y > 1px;
+
+    preferred-height: grid.preferred-height;
+    min-height: 68px;
+
+    if root.separator: Rectangle {
+        y: 0px;
+        height: 1px;
+        background: SettingsTheme.divider;
+    }
+
+    grid := GridLayout {
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            row: 0;
+            col: 0;
+            colspan: root.stacked ? 2 : 1;
+            spacing: 14px;
+            horizontal-stretch: 1;
+
+            if root.icon != "": Rectangle {
+                width: 34px;
+                height: 34px;
+                y: (parent.height - self.height) / 2;
+                border-radius: SettingsTheme.control-radius;
+                background: SettingsTheme.fill;
+
+                Icon {
+                    visible: root.icon-backdrop != "";
+                    path: root.icon-backdrop;
+                    tint: SettingsTheme.control-border;
+                    x: 8px;
+                    y: 8px;
+                }
+
+                Icon {
+                    path: root.icon;
+                    tint: SettingsTheme.ink-soft;
+                    x: 8px;
+                    y: 8px;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                horizontal-stretch: 1;
+
+                if root.title != "": Label {
+                    text: root.title;
+                    font-weight: 500;
+                    wrap: word-wrap;
+                }
+
+                if root.subtitle != "": Label {
+                    text: root.subtitle;
+                    color: SettingsTheme.ink-muted;
+                    font-size: SettingsTheme.font-small;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            row: root.stacked ? 1 : 0;
+            col: root.stacked ? 0 : 1;
+            colspan: root.stacked ? 2 : 1;
+            alignment: root.stacked ? start : end;
+            @children
+        }
+    }
+}

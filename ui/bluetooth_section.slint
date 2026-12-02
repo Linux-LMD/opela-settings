@@ -1,0 +1,17 @@
+// PLACEHOLDER de la section Bluetooth (wave 2 : adaptateur, appareils appairés et proches,
+// dialogue d'appairage). Remplacer ce composant par l'interface réelle, branchée par
+// `src/bluetooth.rs` (`attach`) ; la spécification est dans `qml/bluetooth/` et
+// `src/bluetooth_controller.cpp` tant qu'ils ne sont pas supprimés.
+// `DevicesPage` l'insère en tête de la page « Bluetooth et appareils ».
+import { EmptyState } from "@opela";
+import { SettingsCard } from "settings-card.slint";
+
+export component BluetoothSection inherits SettingsCard {
+    preferred-height: 160px;
+
+    EmptyState {
+        alignment: center;
+        title: "À venir";
+        description: "Le Bluetooth (appairage, casques, souris, manettes) arrive bientôt.";
+    }
+}

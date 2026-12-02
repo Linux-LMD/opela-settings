@@ -1,0 +1,11 @@
+// Indicateur d'activité, animé tant qu'il est affiché. Propriété : size (14px).
+import { Icon } from "icon.slint";
+import { Icons } from "icons.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component Spinner inherits Icon {
+    path: Icons.spinner;
+    tint: SettingsTheme.accent;
+    size: 14px;
+    transform-rotation: mod(animation-tick() / 900ms, 1.0) * 360deg;
+}

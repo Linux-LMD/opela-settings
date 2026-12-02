@@ -1,0 +1,43 @@
+// Jetons de design de l'application Paramètres, dérivés du thème commun `@opela` (clair/sombre et
+// accent suivent desktop.ini) : les composants de ce dossier n'utilisent que cette globale.
+//
+// Propriété à renseigner depuis Rust :
+//   corner-radius  arrondi des coins (réglage `appearance/cornerRadius`, 0 à 20)
+import { Theme } from "@opela";
+
+export global SettingsTheme {
+    in property <int> corner-radius: 12;
+
+    // Surfaces
+    out property <color> window: Theme.background;
+    out property <color> window-border: Theme.border;
+    out property <color> navigation: Theme.sidebar;
+    out property <color> card: Theme.dark ? #232838 : #FFFFFF;
+    out property <color> card-border: Theme.dark ? #ffffff1a : #E4E6EB;
+    out property <color> divider: Theme.dark ? #ffffff14 : #EEF0F3;
+    out property <color> fill: Theme.dark ? #ffffff14 : #EEF0F3;
+    out property <color> fill-hover: Theme.dark ? #ffffff26 : #E4E6EB;
+    out property <color> control-border: Theme.dark ? #ffffff33 : #C9CED6;
+
+    // Encres
+    out property <color> ink: Theme.text;
+    out property <color> ink-soft: Theme.dark ? #cfd4e2 : #3A404B;
+    out property <color> ink-muted: Theme.text-muted;
+    out property <color> off: #8A919E;
+    out property <color> accent: Theme.accent;
+    out property <color> accent-ink: Theme.dark ? #10131c : #FFFFFF;
+    out property <color> badge: #D2451E;
+    out property <color> success: Theme.dark ? #5AD1A6 : #0F7B0F;
+
+    // Formes
+    out property <length> radius: corner-radius * 1px;
+    out property <length> control-radius: min(8px, radius);
+    out property <length> page-margin: 32px;
+    out property <length> gap: 16px;
+
+    // Typographie
+    out property <string> font-family: Theme.font-family;
+    out property <length> font-title: 28px;
+    out property <length> font-body: 14px;
+    out property <length> font-small: 13px;
+}

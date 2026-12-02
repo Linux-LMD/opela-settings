@@ -1,0 +1,100 @@
+// Curseur entier. `committed` n'est émis qu'au relâchement (ou à chaque appui sur une flèche),
+// pour ne pas réécrire le fichier de réglages pendant le glissement.
+//
+// Propriétés : minimum, maximum, value, suffix (ex. " px"), accessible-name.
+// Rappel : committed(int).
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component ValueSlider inherits HorizontalLayout {
+    in property <int> minimum: 0;
+    in property <int> maximum: 100;
+    in property <int> value: 0;
+    in property <string> suffix;
+    in property <string> accessible-name;
+
+    callback committed(int);
+
+    property <int> draft: 0;
+    property <int> shown: touch.pressed ? draft : value;
+    property <float> position: (shown - minimum) / max(1, maximum - minimum);
+
+    pure function bounded(candidate: int) -> int {
+        return max(root.minimum, min(root.maximum, candidate));
+    }
+    pure function at(x: length) -> int {
+        return bounded(round(root.minimum + (x - 9px) / (track.width - 18px) * (root.maximum - root.minimum)));
+    }
+
+    spacing: 14px;
+    alignment: start;
+
+    track := FocusScope {
+        width: 220px;
+        height: 44px;
+        focus-on-tab-navigation: true;
+        accessible-role: slider;
+        accessible-label: root.accessible-name;
+        accessible-value: root.value;
+        accessible-value-minimum: root.minimum;
+        accessible-value-maximum: root.maximum;
+        accessible-value-step: 1;
+        accessible-action-increment => { root.committed(root.bounded(root.value + 1)); }
+        accessible-action-decrement => { root.committed(root.bounded(root.value - 1)); }
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow) {
+                root.committed(root.bounded(root.value - 1));
+                return accept;
+            }
+            if (event.text == Key.RightArrow) {
+                root.committed(root.bounded(root.value + 1));
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            height: 4px;
+            border-radius: 2px;
+            background: SettingsTheme.fill-hover;
+
+            Rectangle {
+                x: 0px;
+                width: root.position * parent.width;
+                border-radius: 2px;
+                background: SettingsTheme.accent;
+            }
+        }
+
+        Rectangle {
+            x: root.position * (parent.width - self.width);
+            y: (parent.height - self.height) / 2;
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: SettingsTheme.accent;
+            border-width: track.has-focus ? 2px : 0px;
+            border-color: SettingsTheme.ink;
+        }
+
+        touch := TouchArea {
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.draft = root.at(self.mouse-x);
+                } else if (event.kind == PointerEventKind.up) {
+                    root.committed(root.draft);
+                }
+            }
+            moved => { root.draft = root.at(self.mouse-x); }
+        }
+    }
+
+    Label {
+        width: 40px;
+        text: root.shown + root.suffix;
+        color: SettingsTheme.ink-muted;
+        font-size: SettingsTheme.font-small;
+        vertical-alignment: center;
+    }
+}

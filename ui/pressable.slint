@@ -1,0 +1,42 @@
+// Base de tous les éléments cliquables : souris, clavier (Tab, Espace, Entrée), accessibilité et
+// anneau de focus (visible seulement à la navigation au clavier). Les enfants dessinent l'apparence.
+//
+// Propriétés : accessible-name, focus-radius, enabled ; hovered (lecture seule).
+// Rappel : clicked().
+import { SettingsTheme } from "settings-theme.slint";
+
+export component Pressable inherits FocusScope {
+    in property <string> accessible-name;
+    in property <length> focus-radius: SettingsTheme.control-radius;
+    out property <bool> hovered: touch.has-hover;
+
+    callback clicked();
+
+    focus-on-tab-navigation: true;
+    accessible-role: button;
+    accessible-label: root.accessible-name;
+    accessible-action-default => { root.clicked(); }
+
+    key-pressed(event) => {
+        if (root.enabled && (event.text == " " || event.text == Key.Return)) {
+            root.clicked();
+            return accept;
+        }
+        reject
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+
+    @children
+
+    Rectangle {
+        visible: root.has-focus;
+        background: transparent;
+        border-radius: root.focus-radius;
+        border-width: 2px;
+        border-color: SettingsTheme.ink;
+    }
+}

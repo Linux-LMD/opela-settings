@@ -1,0 +1,38 @@
+// Interrupteur. L'état vient de `checked` ; `toggled` demande de le changer (le contrôle ne se
+// modifie pas lui-même : l'appelant met à jour `checked`).
+//
+// Propriétés : checked, accessible-name. Rappel : toggled(bool).
+import { Pressable } from "pressable.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component ToggleSwitch inherits Pressable {
+    in property <bool> checked: false;
+
+    callback toggled(bool);
+
+    preferred-width: 48px;
+    preferred-height: 44px;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    clicked => { root.toggled(!root.checked); }
+
+    Rectangle {
+        width: 48px;
+        height: 26px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 13px;
+        background: root.checked ? SettingsTheme.accent : SettingsTheme.off;
+
+        Rectangle {
+            x: root.checked ? parent.width - self.width - 3px : 3px;
+            y: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            background: SettingsTheme.accent-ink;
+            animate x { duration: 120ms; }
+        }
+    }
+}

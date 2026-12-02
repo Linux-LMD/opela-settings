@@ -1,0 +1,10 @@
+// Texte aux réglages typographiques par défaut (couleur, police, taille du corps, élision).
+// Propriétés : celles de `Text` (text, color, font-size, font-weight, wrap...).
+import { SettingsTheme } from "settings-theme.slint";
+
+export component Label inherits Text {
+    color: SettingsTheme.ink;
+    font-family: SettingsTheme.font-family;
+    font-size: SettingsTheme.font-body;
+    overflow: elide;
+}

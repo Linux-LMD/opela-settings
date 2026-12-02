@@ -1,0 +1,61 @@
+// Barre de titre de la fenêtre sans décoration : fil d'Ariane, déplacement et boutons.
+//
+// Propriétés : breadcrumb, maximized.
+// Rappels : move-requested() (début d'un glissement : à confier au compositeur),
+// toggle-maximized(), close-requested().
+import { WindowButton } from "window-button.slint";
+import { Icons } from "../icons.slint";
+import { Label } from "../label.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+
+export component TitleBar inherits Rectangle {
+    in property <string> breadcrumb;
+    in property <bool> maximized;
+
+    callback move-requested();
+    callback toggle-maximized();
+    callback close-requested();
+
+    preferred-height: 44px;
+
+    // Zone de déplacement, sous le texte et les boutons.
+    TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.move-requested();
+            }
+        }
+        double-clicked => { root.toggle-maximized(); }
+    }
+
+    HorizontalLayout {
+        padding-left: SettingsTheme.page-margin;
+
+        Label {
+            text: root.breadcrumb;
+            color: SettingsTheme.ink-muted;
+            font-size: SettingsTheme.font-small;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        // Le compositeur Opela ne sait pas encore réduire une fenêtre.
+        WindowButton {
+            enabled: false;
+            icon: Icons.minimize;
+            accessible-name: "Réduire (indisponible)";
+        }
+
+        WindowButton {
+            icon: Icons.maximize;
+            accessible-name: root.maximized ? "Restaurer" : "Agrandir";
+            clicked => { root.toggle-maximized(); }
+        }
+
+        WindowButton {
+            icon: Icons.close;
+            accessible-name: "Fermer";
+            clicked => { root.close-requested(); }
+        }
+    }
+}

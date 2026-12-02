@@ -1,0 +1,184 @@
+// Apparence : thème, accent, barre des tâches, arrondi, taille du texte, fond d'écran, horloge.
+import { SettingsPage } from "../settings-page.slint";
+import { SettingsCard } from "../settings-card.slint";
+import { SettingsRow } from "../settings-row.slint";
+import { SegmentedControl } from "../segmented-control.slint";
+import { ThemePicker } from "../theme-picker.slint";
+import { ColorSwatches } from "../color-swatches.slint";
+import { WallpaperPicker } from "../wallpaper-picker.slint";
+import { ToggleSwitch } from "../toggle-switch.slint";
+import { ValueSlider } from "../value-slider.slint";
+import { Label } from "../label.slint";
+import { Icons } from "../icons.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+import { DesktopState } from "../desktop-state.slint";
+import { Theme } from "@opela";
+
+export component AppearancePage inherits SettingsPage {
+    // Mêmes clés et couleurs que `opela::theme` (variantes pour fond clair et pour fond sombre).
+    property <bool> vertical: DesktopState.panel-edge == "left" || DesktopState.panel-edge == "right";
+
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.theme;
+            title: "Thème";
+            subtitle: "Du bureau et de la barre. Auto : clair de 7 h à 19 h.";
+
+            ThemePicker {
+                value: DesktopState.theme;
+                picked(mode) => { DesktopState.set-theme(mode); }
+            }
+        }
+    }
+
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.accent;
+            title: "Couleur d'accent";
+            subtitle: "Boutons, sélection et indicateurs.";
+
+            HorizontalLayout {
+                spacing: 12px;
+
+                ColorSwatches {
+                    options: [
+                        { key: "blue", label: "Bleu", color: Theme.dark ? #7c9cff : #2563D9 },
+                        { key: "green", label: "Vert", color: Theme.dark ? #5ad1a6 : #0E8A6A },
+                        { key: "orange", label: "Orange", color: Theme.dark ? #f5935b : #D2451E },
+                        { key: "purple", label: "Violet", color: Theme.dark ? #b794f4 : #7A3FC4 },
+                        { key: "pink", label: "Rose", color: Theme.dark ? #ef7fb4 : #B5246B },
+                        { key: "graphite", label: "Graphite", color: Theme.dark ? #aab1c4 : #5B6270 },
+                    ];
+                    value: DesktopState.accent;
+                    picked(key) => { DesktopState.set-accent(key); }
+                }
+
+                // Échantillon, non cliquable.
+                Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    width: sample.preferred-width + 32px;
+                    height: 34px;
+                    border-radius: SettingsTheme.control-radius;
+                    background: SettingsTheme.accent;
+
+                    sample := Label {
+                        text: "Aperçu";
+                        color: SettingsTheme.accent-ink;
+                        font-size: SettingsTheme.font-small;
+                        font-weight: 500;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        SettingsRow {
+            icon: Icons.taskbar;
+            title: "Position de la barre des tâches";
+            subtitle: "Bord de l'écran où se place la barre.";
+
+            SegmentedControl {
+                options: [
+                    { value: "bottom", label: "Bas" },
+                    { value: "top", label: "Haut" },
+                    { value: "left", label: "Gauche" },
+                    { value: "right", label: "Droite" },
+                ];
+                value: DesktopState.panel-edge;
+                picked(edge) => { DesktopState.set-panel-edge(edge); }
+            }
+        }
+
+        SettingsRow {
+            icon: Icons.taskbar;
+            title: "Alignement de la barre des tâches";
+            subtitle: "Position des icônes d'applications.";
+
+            SegmentedControl {
+                options: [
+                    { value: "left", label: root.vertical ? "Haut" : "Gauche" },
+                    { value: "center", label: "Centre" },
+                ];
+                value: DesktopState.taskbar-alignment;
+                picked(alignment) => { DesktopState.set-taskbar-alignment(alignment); }
+            }
+        }
+
+        SettingsRow {
+            icon: Icons.floating;
+            title: "Barre flottante";
+            subtitle: "Détachée des bords de l'écran, coins arrondis.";
+
+            ToggleSwitch {
+                accessible-name: "Barre flottante";
+                checked: DesktopState.floating-panel;
+                toggled(floating) => { DesktopState.set-floating-panel(floating); }
+            }
+        }
+
+        SettingsRow {
+            icon: Icons.corners;
+            title: "Arrondi des coins";
+            subtitle: "Fenêtres, menus et champs.";
+
+            ValueSlider {
+                accessible-name: "Arrondi des coins";
+                minimum: 0;
+                maximum: 20;
+                suffix: " px";
+                value: DesktopState.corner-radius;
+                committed(radius) => { DesktopState.set-corner-radius(radius); }
+            }
+        }
+
+        SettingsRow {
+            icon: Icons.text-size;
+            title: "Taille du texte";
+            subtitle: "S'applique à toutes les applications.";
+
+            SegmentedControl {
+                options: [
+                    { value: "small", label: "Petit" },
+                    { value: "normal", label: "Normal" },
+                    { value: "large", label: "Grand" },
+                    { value: "xlarge", label: "Très grand" },
+                ];
+                value: DesktopState.text-size;
+                picked(size) => { DesktopState.set-text-size(size); }
+            }
+        }
+    }
+
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.wallpaper;
+            title: "Fond d'écran";
+            subtitle: "Appliqué immédiatement au bureau.";
+            stacked: true;
+
+            WallpaperPicker {
+                options: [
+                    { key: "nuit", label: "Nuit", top: #1b1f3b, bottom: #0d1117 },
+                    { key: "ocean", label: "Océan", top: #0f4c75, bottom: #0a1a2f },
+                    { key: "foret", label: "Forêt", top: #1e4d3a, bottom: #0b1a14 },
+                    { key: "aurore", label: "Aurore", top: #5b2a6e, bottom: #1a1030 },
+                ];
+                value: DesktopState.wallpaper;
+                picked(key) => { DesktopState.set-wallpaper(key); }
+            }
+        }
+
+        SettingsRow {
+            icon: Icons.clock;
+            title: "Secondes dans l'horloge";
+            subtitle: "Affichées dans la barre des tâches.";
+
+            ToggleSwitch {
+                accessible-name: "Secondes dans l'horloge";
+                checked: DesktopState.clock-seconds;
+                toggled(enabled) => { DesktopState.set-clock-seconds(enabled); }
+            }
+        }
+    }
+}

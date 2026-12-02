@@ -1,0 +1,53 @@
+// Boîte de dialogue par-dessus la page : voile, carte centrée et titre. Échap émet `dismissed`.
+// À placer à la racine de la page (frère du contenu défilant), affichée par `visible`, et à
+// désactiver le contenu de la page (`enabled`) tant qu'elle est là. Le contenu est empilé sous le titre.
+//
+// Propriétés : title, visible. Rappel : dismissed().
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component ModalDialog inherits Rectangle {
+    in property <string> title;
+
+    callback dismissed();
+
+    background: #66000000;
+
+    // Bloque les clics et le défilement de la page.
+    TouchArea {
+        scroll-event(event) => { accept }
+    }
+
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dismissed();
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            width: min(440px, root.width - 32px);
+            height: min(content.preferred-height, root.height - 32px);
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2;
+            border-radius: SettingsTheme.radius;
+            background: SettingsTheme.card;
+            accessible-role: groupbox;
+            accessible-label: root.title;
+
+            content := VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                Label {
+                    text: root.title;
+                    font-size: 18px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                @children
+            }
+        }
+    }
+}

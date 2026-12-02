@@ -1,0 +1,63 @@
+// Champ de saisie d'une ligne.
+//
+// Propriétés : text (en lecture-écriture), placeholder, secret (mot de passe : caractères masqués),
+// accessible-name, left-inset (marge gauche, 12px ; à agrandir pour y superposer une icône).
+// Rappels : accepted() (Entrée), edited(string) (à chaque modification).
+// Fonction publique : focus-input().
+import { SettingsTheme } from "settings-theme.slint";
+
+export component TextEntry inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <bool> secret: false;
+    in property <string> accessible-name: placeholder;
+    in property <length> left-inset: 12px;
+
+    callback accepted();
+    callback edited(string);
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    preferred-width: 320px;
+    preferred-height: 38px;
+    border-radius: SettingsTheme.control-radius;
+    background: SettingsTheme.card;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? SettingsTheme.accent : SettingsTheme.control-border;
+
+    TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => { input.focus(); }
+    }
+
+    input := TextInput {
+        x: root.left-inset;
+        width: root.width - root.left-inset - 12px;
+        height: parent.height;
+        single-line: true;
+        vertical-alignment: center;
+        color: SettingsTheme.ink;
+        selection-background-color: SettingsTheme.accent;
+        selection-foreground-color: SettingsTheme.accent-ink;
+        font-family: SettingsTheme.font-family;
+        font-size: SettingsTheme.font-small;
+        input-type: root.secret ? InputType.password : InputType.text;
+        accessible-label: root.accessible-name;
+        accepted => { root.accepted(); }
+        edited => { root.edited(self.text); }
+    }
+
+    if input.text == "": Text {
+        x: root.left-inset;
+        width: root.width - root.left-inset - 12px;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.placeholder;
+        color: SettingsTheme.ink-muted;
+        font-family: SettingsTheme.font-family;
+        font-size: SettingsTheme.font-small;
+        overflow: elide;
+    }
+}

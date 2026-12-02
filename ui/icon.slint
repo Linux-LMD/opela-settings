@@ -1,0 +1,35 @@
+// Icône au trait à partir d'un tracé SVG sur une grille 24 x 24 (cf. `Icons`).
+//
+// Propriétés : path (tracé), filled-path (partie pleine facultative), tint (couleur), size (côté, 18px).
+import { SettingsTheme } from "settings-theme.slint";
+
+export component Icon inherits Rectangle {
+    in property <string> path;
+    in property <string> filled-path;
+    in property <color> tint: SettingsTheme.ink;
+    in property <length> size: 18px;
+
+    width: size;
+    height: size;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.path;
+        stroke: root.tint;
+        stroke-width: 1.8 * root.size / 24;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.filled-path;
+        fill: root.tint;
+    }
+}

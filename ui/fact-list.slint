@@ -1,0 +1,27 @@
+// Informations en lecture seule, côte à côte : [{ label, value }].
+//
+// Propriété : facts ([Fact]).
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export struct Fact { label: string, value: string }
+
+export component FactList inherits HorizontalLayout {
+    in property <[Fact]> facts;
+
+    alignment: start;
+    spacing: 28px;
+
+    for fact in root.facts: VerticalLayout {
+        spacing: 2px;
+        Label {
+            text: fact.label;
+            color: SettingsTheme.ink-muted;
+            font-size: SettingsTheme.font-small;
+        }
+        Label {
+            text: fact.value;
+            font-size: SettingsTheme.font-small;
+        }
+    }
+}

@@ -1,0 +1,17 @@
+// À propos : version d'Opela (renseignée par Rust).
+import { SettingsPage } from "../settings-page.slint";
+import { SettingsCard } from "../settings-card.slint";
+import { SettingsRow } from "../settings-row.slint";
+import { Icons } from "../icons.slint";
+
+export component AboutPage inherits SettingsPage {
+    in property <string> version;
+
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.about;
+            title: "Opela " + root.version;
+            subtitle: "Environnement de bureau Wayland.";
+        }
+    }
+}

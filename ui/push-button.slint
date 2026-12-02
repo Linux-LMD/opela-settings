@@ -1,0 +1,33 @@
+// Bouton à texte ; `primary` pour l'action principale.
+//
+// Propriétés : text, primary, enabled. Rappel : clicked().
+import { Pressable } from "pressable.slint";
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component PushButton inherits Pressable {
+    in property <string> text;
+    in property <bool> primary: false;
+
+    preferred-width: caption.preferred-width + 28px;
+    preferred-height: 34px;
+    accessible-name: text;
+    opacity: root.enabled ? 1.0 : 0.55;
+
+    Rectangle {
+        border-radius: SettingsTheme.control-radius;
+        background: root.primary ? (root.hovered ? SettingsTheme.accent.darker(0.12) : SettingsTheme.accent)
+                                 : (root.hovered ? SettingsTheme.fill : SettingsTheme.card);
+        border-width: root.primary ? 0px : 1px;
+        border-color: SettingsTheme.control-border;
+    }
+
+    caption := Label {
+        text: root.text;
+        color: root.primary ? SettingsTheme.accent-ink : SettingsTheme.ink;
+        font-size: SettingsTheme.font-small;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

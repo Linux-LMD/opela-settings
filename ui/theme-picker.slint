@@ -1,0 +1,93 @@
+// Choix du thème (clair, sombre, auto), avec une miniature par option.
+//
+// Propriété : value ("light", "dark" ou "auto"). Rappel : picked(string).
+import { Pressable } from "pressable.slint";
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+struct ThemeOption { key: string, label: string, left: color, right: color, ink: color }
+
+component Thumbnail inherits Rectangle {
+    in property <color> left;
+    in property <color> right;
+    in property <color> ink;
+
+    border-radius: 8px;
+    background: SettingsTheme.control-border;
+
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width / 2 - 1px;
+        height: parent.height - 2px;
+        border-radius: 7px;
+        background: root.left;
+        // Carre les coins intérieurs.
+        Rectangle { x: parent.width - 8px; width: 8px; background: root.left; }
+        Rectangle { x: 8px; y: 8px; width: 26px; height: 5px; border-radius: 3px; background: root.ink; }
+    }
+
+    Rectangle {
+        x: parent.width / 2;
+        y: 1px;
+        width: parent.width / 2 - 1px;
+        height: parent.height - 2px;
+        border-radius: 7px;
+        background: root.right;
+        Rectangle { width: 8px; background: root.right; }
+    }
+}
+
+export component ThemePicker inherits HorizontalLayout {
+    in property <string> value;
+
+    callback picked(string);
+
+    alignment: start;
+    spacing: 12px;
+    min-height: 92px;
+
+    for option in [
+        { key: "light", label: "Clair", left: #FAFAFB, right: #E4E6EB, ink: #1A1D23 },
+        { key: "dark", label: "Sombre", left: #1C1F26, right: #2A2E38, ink: #F1F2F5 },
+        { key: "auto", label: "Auto", left: #FAFAFB, right: #1C1F26, ink: #1A1D23 },
+    ]: Pressable {
+        preferred-width: 104px;
+        preferred-height: 92px;
+        accessible-name: option.label;
+        accessible-role: radio-button;
+        accessible-checkable: true;
+        accessible-checked: root.value == option.key;
+        clicked => { root.picked(option.key); }
+
+        Rectangle {
+            visible: root.value == option.key;
+            x: -4px;
+            y: -1px;
+            width: parent.width + 8px;
+            height: 70px;
+            border-radius: 11px;
+            background: transparent;
+            border-width: 2px;
+            border-color: SettingsTheme.accent;
+        }
+
+        Thumbnail {
+            y: 3px;
+            width: parent.width;
+            height: 62px;
+            left: option.left;
+            right: option.right;
+            ink: option.ink;
+        }
+
+        Label {
+            y: 73px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: option.label;
+            font-size: SettingsTheme.font-small;
+            font-weight: 500;
+        }
+    }
+}

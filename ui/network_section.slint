@@ -1,0 +1,16 @@
+// PLACEHOLDER de la section réseau (wave 2 : état, Ethernet, Wi-Fi, VPN, éditeur IP). Remplacer
+// ce composant par l'interface réelle, branchée par `src/network.rs` (`attach`) ; la spécification
+// est dans `qml/network/` et `src/network_controller.cpp` tant qu'ils ne sont pas supprimés.
+// `NetworkPage` l'insère dans la page « Réseau et Internet » et lui donne la largeur de la page.
+import { EmptyState } from "@opela";
+import { SettingsCard } from "settings-card.slint";
+
+export component NetworkSection inherits SettingsCard {
+    preferred-height: 160px;
+
+    EmptyState {
+        alignment: center;
+        title: "À venir";
+        description: "Les réglages réseau (Ethernet, Wi-Fi, VPN) arrivent bientôt.";
+    }
+}

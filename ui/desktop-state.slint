@@ -1,0 +1,42 @@
+// Réglages du bureau (`desktop.ini`) vus par l'interface : Rust renseigne les propriétés à chaque
+// changement du fichier (`src/preferences.rs`) et enregistre les valeurs que les rappels `set-*`
+// reçoivent. Les pages d'apparence, d'affichage et de clavier n'utilisent que cette globale.
+import { Segment } from "segmented-control.slint";
+
+export global DesktopState {
+    // Apparence
+    in property <string> theme: "light";
+    in property <string> accent: "blue";
+    in property <string> panel-edge: "bottom";
+    in property <string> taskbar-alignment: "center";
+    in property <bool> floating-panel: true;
+    in property <int> corner-radius: 12;
+    in property <string> text-size: "normal";
+    in property <string> wallpaper: "nuit";
+    in property <bool> clock-seconds: false;
+    // Clavier
+    in property <string> keyboard-layout: "";
+    in property <int> repeat-delay: 600;
+    in property <int> repeat-rate: 25;
+    // Affichage : réglages et écran publié par le compositeur
+    in property <string> display-scale: "1";
+    in property <string> display-mode: "";
+    in property <string> display-name;
+    in property <string> display-size;
+    in property <[Segment]> display-modes;
+
+    callback set-theme(string);
+    callback set-accent(string);
+    callback set-panel-edge(string);
+    callback set-taskbar-alignment(string);
+    callback set-floating-panel(bool);
+    callback set-corner-radius(int);
+    callback set-text-size(string);
+    callback set-wallpaper(string);
+    callback set-clock-seconds(bool);
+    callback set-keyboard-layout(string);
+    callback set-repeat-delay(string);
+    callback set-repeat-rate(string);
+    callback set-display-scale(string);
+    callback set-display-mode(string);
+}

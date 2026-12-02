@@ -1,0 +1,51 @@
+// Affichage : résolution et échelle, appliquées immédiatement par le compositeur (qui publie l'écran
+// dans outputs.ini, cf. `opela::display`).
+import { SettingsPage } from "../settings-page.slint";
+import { SettingsCard } from "../settings-card.slint";
+import { SettingsRow } from "../settings-row.slint";
+import { SegmentedControl } from "../segmented-control.slint";
+import { Icons } from "../icons.slint";
+import { DesktopState } from "../desktop-state.slint";
+
+export component DisplayPage inherits SettingsPage {
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.display;
+            title: DesktopState.display-name == "" ? "Écran inconnu" : DesktopState.display-name;
+            subtitle: DesktopState.display-name == "" ? "Le compositeur Opela est absent."
+                                                       : DesktopState.display-size;
+        }
+
+        SettingsRow {
+            icon: Icons.scale;
+            title: "Échelle";
+            subtitle: "Taille de l'interface à l'écran.";
+
+            SegmentedControl {
+                options: [
+                    { value: "1", label: "100 %" },
+                    { value: "1.25", label: "125 %" },
+                    { value: "1.5", label: "150 %" },
+                    { value: "2", label: "200 %" },
+                ];
+                value: DesktopState.display-scale;
+                picked(scale) => { DesktopState.set-display-scale(scale); }
+            }
+        }
+
+        SettingsRow {
+            icon: Icons.resolution;
+            title: "Résolution";
+            subtitle: DesktopState.display-modes.length > 0 ? "Définition et fréquence de l'écran."
+                                                            : "Imposée par cet écran.";
+            stacked: DesktopState.display-modes.length > 0;
+
+            if DesktopState.display-modes.length > 0: SegmentedControl {
+                options: DesktopState.display-modes;
+                per-row: 4;
+                value: DesktopState.display-mode;
+                picked(mode) => { DesktopState.set-display-mode(mode); }
+            }
+        }
+    }
+}

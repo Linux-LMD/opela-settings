@@ -1,0 +1,24 @@
+// Bouton de la barre de titre (réduire, agrandir, fermer). Propriétés : icon, accessible-name, enabled.
+// Rappel : clicked().
+import { Pressable } from "../pressable.slint";
+import { Icon } from "../icon.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+
+export component WindowButton inherits Pressable {
+    in property <string> icon;
+
+    preferred-width: 44px;
+    preferred-height: 44px;
+    opacity: root.enabled ? 1.0 : 0.35;
+
+    Rectangle {
+        border-radius: SettingsTheme.control-radius;
+        background: root.hovered && root.enabled ? SettingsTheme.fill : transparent;
+    }
+
+    Icon {
+        path: root.icon;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+}

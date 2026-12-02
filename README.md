@@ -1,83 +1,44 @@
-# Réglages
+# Paramètres
 
-| Dossier | Contenu |
+Application Paramètres d'Opela, en Rust et Slint (crate `opela-settings`). Elle écrit
+`~/.config/opela/desktop.ini` (`opela::settings`) ; le shell et le compositeur le relisent.
+
+| Chemin | Contenu |
 |---|---|
-| `qml/Main.qml` | fenêtre : navigation, barre de titre, page courante |
-| `qml/SettingsCatalog.qml` | liste des catégories (ordre, titre, icône, mots-clés, page) |
-| `qml/pages/` | une page par catégorie |
-| `qml/bluetooth/` | composants de la page « Bluetooth et appareils » |
-| `qml/network/` | composants de la page « Réseau et Internet » |
-| `src/` | contrôleurs Bluetooth (sur `libs/opela/agents`) et réseau (sur `libs/opela/network`), et leurs listes |
-| `qml/templates/` | briques réutilisables, jetons de design (`SettingsTheme`) et icônes (`Icons`) |
-| `qml/chrome/` | cadre de la fenêtre sans décoration |
+| `ui/main.slint` | fenêtre sans décoration : navigation, barre de titre, page courante |
+| `ui/catalog.slint` | catégories de la navigation (ordre, titre, icône, mots-clés) |
+| `ui/pages/` | une page par catégorie |
+| `ui/chrome/` | barre de titre et panneau de navigation |
+| `ui/*.slint` | briques réutilisables (voir ci-dessous), `settings-theme.slint` (jetons), `icons.slint` |
+| `ui/network_section.slint`, `ui/bluetooth_section.slint` | sections réseau et Bluetooth (placeholders « À venir ») |
+| `ui/desktop-state.slint` | réglages de `desktop.ini` vus par l'interface (propriétés et rappels `set-*`) |
+| `src/preferences.rs` | une action de l'utilisateur donne une clé et une valeur de `desktop.ini` |
+| `src/catalog.rs` | recherche (sans casse ni accents) et flèches dans la navigation |
+| `src/network.rs`, `src/bluetooth.rs` | `attach(&MainWindow)` : branchement des sections (à écrire) |
+| `qml/network/`, `qml/bluetooth/`, `src/*.cpp` | ancien code Qt des sections réseau et Bluetooth, spécification de leur portage |
 
 ## Ajouter une page
+1. Créer `ui/pages/son-page.slint` (racine `SettingsPage`, enfants : `SettingsCard` de `SettingsRow`).
+2. L'importer dans `ui/main.slint` et ajouter `if root.current-key == "sound": SonPage { ... }`
+   (et exclure la clé de la page « Bientôt disponible »).
+3. La catégorie existe déjà dans `ui/catalog.slint`, sinon l'y ajouter.
 
-1. Créer `qml/pages/SonPage.qml` :
-```qml
-import QtQuick
-import Opela.Settings
-
-SettingsPage {
-    SettingsCard {
-        SettingsRow {
-            icon: Icons.sound
-            title: "Muet"
-            subtitle: "Coupe tous les sons."
-
-            ToggleSwitch {
-                accessibleName: "Muet"
-                checked: false                  // lier à un réglage de DesktopSettings
-                onToggled: value => {}          // puis l'enregistrer ici
-            }
-        }
-    }
-}
-```
-2. Ajouter `qml/pages/SonPage.qml` à `CMakeLists.txt`.
-3. Dans `SettingsCatalog.qml`, ajouter `page: Component { SonPage {} }` à la catégorie (le titre vient de là).
-
-## Essayer le Bluetooth sans matériel
-`just vm-bluetooth` remplace BlueZ dans la VM par un simulateur (`scripts/bluetooth/sim.py`) : ouvrir
-ensuite la page « Bluetooth et appareils ». Les appareils de départ sont dans
-`scripts/bluetooth/devices.toml` ; `help` liste les commandes (créer un appareil, demande entrante,
-erreurs, retrait de l'adaptateur…). Il ne teste pas la pile BlueZ réelle.
-
-## Essayer le réseau dans la VM
-La VM a deux ports Ethernet d'essai, gérés par NetworkManager ; l'interface SSH lui est interdite et
-apparaît « Non géré par NetworkManager ». Le câble d'un port ne se débranche pas depuis la VM, et il
-n'y a pas de Wi-Fi.
+Un réglage de `desktop.ini` : ajouter la propriété et le rappel dans `desktop-state.slint`, une variante
+dans `Change` (`src/preferences.rs`), le lien dans `bind_preferences` et `apply_settings` (`src/main.rs`).
 
 ## Briques
+Chaque fichier décrit ses propriétés et rappels dans son commentaire de tête. Un contrôle affiche la
+valeur qu'on lui donne et signale les demandes de changement : il ne la modifie pas lui-même.
 
-| Composant | Usage | Signal |
-|---|---|---|
-| `SettingsPage` | page défilante avec titre ; contient des cartes | |
-| `SettingsCard` | carte ; contient des lignes | |
-| `SettingsRow` | `icon`, `title`, `subtitle`, `stacked`, et **un seul** contrôle | |
-| `ToggleSwitch` | `checked` | `toggled(bool)` |
-| `SegmentedControl` | `options: [{ value, label }]`, `value` | `picked(value)` |
-| `ColorSwatches` | `options: [{ key, label, color }]`, `value` | `picked(key)` |
-| `PushButton` | `text`, `primary` | `clicked()` |
-| `IconButton` | `icon`, `accessibleName` | `clicked()` |
-| `CheckOption` | `text`, `checked` | `toggled(bool)` |
-| `Spinner` | indicateur d'activité | |
-| `LabeledEntry` | `label`, `text`, `placeholder`, `secret` | `accepted()` |
-| `FactList` | `facts: [{ label, value }]` | |
-| `ModalDialog` | `title` ; contient le contenu | `dismissed()` |
-| `ValueSlider` | `from`, `to`, `value`, `suffix` | `committed(int)` |
-| `TextEntry` | `text`, `placeholder` | `accepted()` |
-| `Pressable` | base d'un nouveau contrôle cliquable (souris, clavier, accessibilité) | `clicked()` |
+`SettingsPage`, `SettingsCard`, `SettingsRow`, `ToggleSwitch`, `SegmentedControl`, `ColorSwatches`,
+`ThemePicker`, `WallpaperPicker`, `ValueSlider`, `PushButton`, `IconButton`, `CheckOption`, `Spinner`,
+`TextEntry`, `LabeledEntry`, `FactList`, `ModalDialog`, `Pressable`, `Icon` (tracés de `Icons`), `Label`.
 
-Un contrôle affiche la valeur qu'on lui donne et signale les demandes de changement : il ne la modifie pas lui-même.
+## Contrôle visuel
+`OPELA_SNAPSHOT_DIR=/tmp/captures cargo test -p opela-settings snapshot -- --ignored` écrit une image
+PPM par page, en clair et en sombre.
 
-## Persister un réglage
-Ajouter la propriété dans `libs/opela/config/desktop_settings.{hpp,cpp}`, puis la lier comme dans
-`AppearancePage.qml`.
-
-| Réglage d'apparence | Appliqué par |
-|---|---|
-| Thème, couleur d'accent | shell (`apps/shell/qml/ShellAppearance.qml`) ; l'accent aussi dans Réglages |
-| Alignement et barre flottante | shell (`PanelWindow.qml`, `MenuWindow.qml`) |
-| Arrondi des coins | Réglages seulement |
-| Taille du texte | enregistré, pas encore appliqué |
+## Reste à porter
+Les sections réseau et Bluetooth (voir `network_section.slint`, `bluetooth_section.slint`). Le
+`CMakeLists.txt` et `src/main.cpp` ne servent plus qu'à elles et ne compilent plus seuls : à supprimer
+avec le reste du C++.

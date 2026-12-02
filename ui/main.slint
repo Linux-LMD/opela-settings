@@ -1,0 +1,99 @@
+// Fenêtre principale de Paramètres : navigation à gauche, barre de titre et page courante à droite.
+// La fenêtre n'a pas de décoration : elle dessine son cadre et sa barre de titre (le compositeur
+// Opela ne dessine rien) ; Slint gère le redimensionnement par les bords.
+import { AppFrame, Theme } from "@opela";
+import { NavigationPane } from "chrome/navigation-pane.slint";
+import { TitleBar } from "chrome/title-bar.slint";
+import { SettingsCatalog, Category } from "catalog.slint";
+import { SettingsTheme } from "settings-theme.slint";
+import { DesktopState } from "desktop-state.slint";
+import { Segment } from "segmented-control.slint";
+import { AppearancePage } from "pages/appearance-page.slint";
+import { DisplayPage } from "pages/display-page.slint";
+import { DevicesPage } from "pages/devices-page.slint";
+import { NetworkPage } from "pages/network-page.slint";
+import { AboutPage } from "pages/about-page.slint";
+import { PlaceholderPage } from "pages/placeholder-page.slint";
+
+export { Theme, DesktopState, SettingsCatalog, SettingsTheme, Category, Segment }
+
+export component MainWindow inherits Window {
+    in-out property <string> current-key: "appearance";
+    in-out property <string> current-title: "Apparence";
+    in property <string> version;
+
+    callback quit-requested();
+    callback move-requested();
+    callback search(string);
+    // Flèches haut/bas dans la navigation (décalage -1 ou +1) : Rust choisit la catégorie voisine.
+    callback step-category(int);
+
+    title: "Réglages";
+    no-frame: true;
+    background: transparent;
+    min-width: 760px;
+    min-height: 480px;
+    preferred-width: 1152px;
+    preferred-height: 732px;
+
+    property <length> frame-radius: root.maximized ? 0px : SettingsTheme.radius;
+
+    AppFrame {
+        clip: true;
+        border-radius: root.frame-radius;
+        border-width: root.maximized ? 0px : 1px;
+        border-color: SettingsTheme.window-border;
+        background: SettingsTheme.window;
+        quit-requested => { root.quit-requested(); }
+
+        // Fond de la navigation, arrondi à gauche seulement (l'AppFrame écrête les coins).
+        Rectangle {
+            x: 0px;
+            width: navigation.width;
+            background: SettingsTheme.navigation;
+        }
+
+        navigation := NavigationPane {
+            x: 0px;
+            y: 0px;
+            width: self.preferred-width;
+            height: parent.height;
+            current-key: root.current-key;
+            picked(category) => {
+                root.current-key = category.key;
+                root.current-title = category.title;
+            }
+            step(offset) => { root.step-category(offset); }
+            search(text) => { root.search(text); }
+        }
+
+        TitleBar {
+            x: navigation.width;
+            y: 0px;
+            width: parent.width - navigation.width;
+            height: 44px;
+            maximized: root.maximized;
+            breadcrumb: root.title + " › " + root.current-title;
+            move-requested => { root.move-requested(); }
+            toggle-maximized => { root.maximized = !root.maximized; }
+            close-requested => { root.quit-requested(); }
+        }
+
+        // Pages : une par catégorie ; sans page, « bientôt disponible ».
+        Rectangle {
+            x: navigation.width;
+            y: 44px;
+            width: parent.width - navigation.width;
+            height: parent.height - 44px - 1px;
+
+            if root.current-key == "network": NetworkPage { title: root.current-title; }
+            if root.current-key == "devices": DevicesPage { title: root.current-title; }
+            if root.current-key == "display": DisplayPage { title: root.current-title; }
+            if root.current-key == "appearance": AppearancePage { title: root.current-title; }
+            if root.current-key == "about": AboutPage { title: root.current-title; version: root.version; }
+            if root.current-key != "network" && root.current-key != "devices"
+                && root.current-key != "display" && root.current-key != "appearance"
+                && root.current-key != "about": PlaceholderPage { title: root.current-title; }
+        }
+    }
+}

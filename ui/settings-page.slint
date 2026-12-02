@@ -1,0 +1,55 @@
+// Gabarit d'une page : titre, puis cartes empilées, le tout défilant. Le titre vient du catalogue.
+// Les enfants (SettingsCard, Label...) sont empilés verticalement sous le titre.
+//
+// Propriétés : title. (Le défilement suit la molette et le toucher ; il ne suit pas encore le
+// focus clavier.)
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component SettingsPage inherits Rectangle {
+    in property <string> title;
+
+    clip: true;
+
+    flick := Flickable {
+        content-width: self.width;
+        content-height: max(self.height, column.preferred-height + 28px);
+        interactive: false;
+
+        column := VerticalLayout {
+            padding-left: SettingsTheme.page-margin;
+            padding-right: SettingsTheme.page-margin;
+            padding-top: 4px;
+            spacing: SettingsTheme.gap;
+            alignment: start;
+
+            Label {
+                text: root.title;
+                font-size: SettingsTheme.font-title;
+                font-weight: 700;
+                letter-spacing: -0.5px;
+            }
+
+            @children
+        }
+    }
+
+    // Défilement à la molette (le Flickable seul ne réagit qu'au toucher quand `interactive` est faux).
+    TouchArea {
+        scroll-event(event) => {
+            flick.content-y = max(min(0px, flick.height - flick.content-height),
+                                   min(0px, flick.content-y + event.delta-y));
+            reject
+        }
+    }
+
+    // Indicateur de position, affiché si la page dépasse.
+    if flick.content-height > flick.height: Rectangle {
+        x: root.width - 8px;
+        y: -flick.content-y / flick.content-height * root.height;
+        width: 4px;
+        height: root.height * root.height / flick.content-height;
+        border-radius: 2px;
+        background: SettingsTheme.control-border;
+    }
+}

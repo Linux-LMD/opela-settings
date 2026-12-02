@@ -1,0 +1,25 @@
+// Bouton réduit à une icône ; `accessible-name` dit ce qu'il fait.
+//
+// Propriétés : icon (tracé, cf. Icons), accessible-name, enabled. Rappel : clicked().
+import { Pressable } from "pressable.slint";
+import { Icon } from "icon.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component IconButton inherits Pressable {
+    in property <string> icon;
+
+    preferred-width: 36px;
+    preferred-height: 36px;
+
+    Rectangle {
+        border-radius: SettingsTheme.control-radius;
+        background: root.hovered ? SettingsTheme.fill : transparent;
+    }
+
+    Icon {
+        path: root.icon;
+        tint: SettingsTheme.ink-muted;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+}

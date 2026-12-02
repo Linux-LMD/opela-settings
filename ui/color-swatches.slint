@@ -1,0 +1,49 @@
+// Pastilles de couleur.
+//
+// Propriétés : options ([Swatch] : key, label, color), value (clé courante).
+// Rappel : picked(string) avec la clé choisie.
+import { Pressable } from "pressable.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export struct Swatch { key: string, label: string, color: color }
+
+export component ColorSwatches inherits HorizontalLayout {
+    in property <[Swatch]> options;
+    in property <string> value;
+
+    callback picked(string);
+
+    alignment: start;
+
+    for option in root.options: Pressable {
+        preferred-width: 44px;
+        preferred-height: 44px;
+        focus-radius: 22px;
+        accessible-name: option.label;
+        accessible-role: radio-button;
+        accessible-checkable: true;
+        accessible-checked: root.value == option.key;
+        clicked => { root.picked(option.key); }
+
+        Rectangle {
+            visible: root.value == option.key;
+            width: 36px;
+            height: 36px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 18px;
+            background: transparent;
+            border-width: 2px;
+            border-color: SettingsTheme.ink;
+        }
+
+        Rectangle {
+            width: 26px;
+            height: 26px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 13px;
+            background: option.color;
+        }
+    }
+}

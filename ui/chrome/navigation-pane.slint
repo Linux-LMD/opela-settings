@@ -1,0 +1,136 @@
+// Colonne de gauche : recherche et liste des catégories (SettingsCatalog.matches).
+//
+// Propriétés : current-key (clé de la catégorie affichée).
+// Rappels : picked(Category) (catégorie choisie), step(int) (flèches : Rust choisit la voisine),
+// search(string) (texte à filtrer : Rust met à jour SettingsCatalog.matches).
+// Clavier : Ctrl+F focalise la recherche, flèches haut/bas changent de catégorie.
+import { TextEntry } from "../text-entry.slint";
+import { Pressable } from "../pressable.slint";
+import { Icon } from "../icon.slint";
+import { Icons } from "../icons.slint";
+import { Label } from "../label.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+import { SettingsCatalog, Category } from "../catalog.slint";
+
+export component NavigationPane inherits Rectangle {
+    in property <string> current-key;
+
+    callback picked(Category);
+    // Demande de passer à la catégorie voisine de la courante (décalage -1 ou +1, parmi `matches`).
+    callback step(int);
+    callback search(string);
+
+    preferred-width: 250px;
+
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == "f" && event.modifiers.control) {
+                entry.focus-input();
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                root.step(1);
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                root.step(-1);
+                return accept;
+            }
+            reject
+        }
+
+        entry := TextEntry {
+            x: 10px;
+            y: 14px;
+            width: root.width - 20px;
+            height: 38px;
+            placeholder: "Chercher un réglage";
+            left-inset: 38px;
+            edited(text) => { root.search(text); }
+            accepted => {
+                if (SettingsCatalog.matches.length > 0) {
+                    root.picked(SettingsCatalog.matches[0]);
+                }
+            }
+
+            Icon {
+                x: 12px;
+                y: (parent.height - self.height) / 2;
+                path: Icons.search;
+                tint: SettingsTheme.ink-muted;
+            }
+        }
+
+        if SettingsCatalog.matches.length == 0: Label {
+            x: 22px;
+            y: 62px;
+            width: root.width - 44px;
+            text: "Aucun réglage trouvé.";
+            color: SettingsTheme.ink-muted;
+            font-size: SettingsTheme.font-small;
+        }
+
+        Flickable {
+            x: 10px;
+            y: 62px;
+            width: root.width - 20px;
+            height: root.height - 62px - 14px;
+            content-height: SettingsCatalog.matches.length * 42px;
+
+            for category[index] in SettingsCatalog.matches: Pressable {
+                y: index * 42px;
+                width: parent.width;
+                height: 40px;
+                accessible-name: category.title;
+                accessible-checkable: true;
+                accessible-checked: category.key == root.current-key;
+                clicked => { root.picked(category); }
+
+                property <bool> current: category.key == root.current-key;
+                property <color> ink: current ? SettingsTheme.accent-ink : SettingsTheme.ink;
+
+                Rectangle {
+                    border-radius: SettingsTheme.control-radius;
+                    background: parent.current ? SettingsTheme.accent
+                              : parent.hovered ? SettingsTheme.fill-hover : transparent;
+                }
+
+                glyph := Icon {
+                    x: 12px;
+                    y: (parent.height - self.height) / 2;
+                    path: category.icon;
+                    filled-path: category.icon-fill;
+                    tint: parent.ink;
+                }
+
+                Label {
+                    x: 42px;
+                    width: parent.width - 42px - (category.badge > 0 ? 42px : 12px);
+                    height: parent.height;
+                    text: category.title;
+                    color: parent.ink;
+                    font-weight: parent.current ? 500 : 400;
+                    vertical-alignment: center;
+                }
+
+                if category.badge > 0: Rectangle {
+                    width: max(18px, count.preferred-width + 14px);
+                    height: 18px;
+                    x: parent.width - self.width - 12px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 9px;
+                    background: SettingsTheme.badge;
+
+                    count := Label {
+                        text: category.badge;
+                        color: #FFFFFF;
+                        font-size: 11px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

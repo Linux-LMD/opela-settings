@@ -1,0 +1,39 @@
+// Les catégories, dans l'ordre de la navigation. Ajouter une page : créer `pages/xxx-page.slint`
+// (racine `SettingsPage`), la déclarer dans `main.slint` (bloc « pages ») et référencer ici sa clé.
+//
+// `matches` est la liste filtrée par la recherche : Rust la recalcule (rappel `search` de
+// `NavigationPane`, cf. `src/catalog.rs`) ; sans recherche, c'est toute la liste.
+import { Icons } from "icons.slint";
+
+export struct Category {
+    key: string,
+    title: string,
+    icon: string,
+    icon-fill: string,
+    // Mots supplémentaires pour la recherche.
+    keywords: string,
+    // Pastille affichée si > 0.
+    badge: int,
+}
+
+export global SettingsCatalog {
+    out property <[Category]> categories: [
+        { key: "network", title: "Réseau et Internet", icon: Icons.network,
+          keywords: "wifi ethernet connexion vpn adresse ip dns dhcp" },
+        { key: "devices", title: "Bluetooth et appareils", icon: Icons.bluetooth,
+          keywords: "bluetooth appairage casque souris manette clavier disposition répétition périphériques" },
+        { key: "display", title: "Affichage", icon: Icons.display, keywords: "écran résolution échelle" },
+        { key: "appearance", title: "Apparence", icon: Icons.appearance, icon-fill: Icons.appearance-fill,
+          keywords: "thème couleur accent fond écran horloge barre coins texte" },
+        { key: "windows", title: "Fenêtres et bureaux", icon: Icons.windows },
+        { key: "sound", title: "Son", icon: Icons.sound, keywords: "audio volume" },
+        { key: "notifications", title: "Notifications", icon: Icons.notifications },
+        { key: "apps", title: "Applications", icon: Icons.apps },
+        { key: "updates", title: "Mises à jour", icon: Icons.updates },
+        { key: "accounts", title: "Comptes", icon: Icons.accounts, keywords: "utilisateurs" },
+        { key: "migration", title: "Migration de machine", icon: Icons.migration, keywords: "transfert" },
+        { key: "companion", title: "Appareil compagnon", icon: Icons.companion, keywords: "téléphone" },
+        { key: "about", title: "À propos", icon: Icons.about, keywords: "version" },
+    ];
+    in property <[Category]> matches: categories;
+}

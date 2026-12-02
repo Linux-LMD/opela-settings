@@ -1,0 +1,74 @@
+// Choix unique parmi des options { value, label }. Passe à la ligne tous les `per-row` segments
+// (Slint n'a pas de disposition « flow »).
+//
+// Propriétés : options ([Segment]), value (valeur du segment courant), per-row (100 par défaut).
+// Rappel : picked(string) avec la `value` du segment choisi (le contrôle ne se modifie pas lui-même).
+import { Pressable } from "pressable.slint";
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export struct Segment { value: string, label: string }
+
+export component SegmentedControl inherits Rectangle {
+    in property <[Segment]> options;
+    in property <string> value;
+    in property <int> per-row: 100;
+
+    callback picked(string);
+
+    preferred-width: rows.preferred-width + 6px;
+    preferred-height: rows.preferred-height + 6px;
+    border-radius: SettingsTheme.control-radius;
+    background: SettingsTheme.fill;
+
+    rows := VerticalLayout {
+        padding: 3px;
+        for row in ceil(root.options.length / root.per-row): HorizontalLayout {
+            alignment: start;
+            for option[index] in root.options: Rectangle {
+                property <bool> in-row: floor(index / root.per-row) == row;
+                preferred-width: in-row ? measure.preferred-width + 28px : 0px;
+                min-width: in-row ? measure.preferred-width + 28px : 0px;
+                preferred-height: in-row ? 32px : 0px;
+
+                // Mesuré en gras moyen pour que la sélection ne change pas les largeurs.
+                measure := Label {
+                    visible: false;
+                    text: option.label;
+                    font-size: SettingsTheme.font-small;
+                    font-weight: 500;
+                }
+
+                if in-row: Pressable {
+                    accessible-name: option.label;
+                    accessible-role: radio-button;
+                    accessible-checkable: true;
+                    accessible-checked: root.value == option.value;
+                    focus-radius: 6px;
+                    clicked => { root.picked(option.value); }
+
+                    // Ombre portée du segment choisi.
+                    Rectangle {
+                        y: 1px;
+                        border-radius: 6px;
+                        background: root.value == option.value ? #1f000000 : transparent;
+                    }
+
+                    Rectangle {
+                        border-radius: 6px;
+                        background: root.value == option.value ? SettingsTheme.card
+                                  : parent.hovered ? SettingsTheme.fill-hover : transparent;
+                    }
+
+                    Label {
+                        text: option.label;
+                        font-size: SettingsTheme.font-small;
+                        font-weight: root.value == option.value ? 500 : 400;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

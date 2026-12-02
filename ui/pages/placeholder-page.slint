@@ -1,0 +1,15 @@
+// Catégorie pas encore développée.
+import { SettingsPage } from "../settings-page.slint";
+import { SettingsCard } from "../settings-card.slint";
+import { SettingsRow } from "../settings-row.slint";
+import { Icons } from "../icons.slint";
+
+export component PlaceholderPage inherits SettingsPage {
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.about;
+            title: "Bientôt disponible";
+            subtitle: "Cette catégorie n'a pas encore de réglages.";
+        }
+    }
+}

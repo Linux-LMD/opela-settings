@@ -1,0 +1,54 @@
+// Case à cocher avec son libellé. L'état vient de `checked` ; `toggled` demande de le changer.
+//
+// Propriétés : text, checked. Rappel : toggled(bool).
+import { Pressable } from "pressable.slint";
+import { Icon } from "icon.slint";
+import { Icons } from "icons.slint";
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component CheckOption inherits Pressable {
+    in property <string> text;
+    in property <bool> checked: false;
+
+    callback toggled(bool);
+
+    preferred-width: caption.preferred-width + 34px;
+    preferred-height: 34px;
+    accessible-name: text;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    clicked => { root.toggled(!root.checked); }
+
+    HorizontalLayout {
+        padding-left: 4px;
+        spacing: 8px;
+        alignment: start;
+
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            border-radius: min(4px, SettingsTheme.control-radius);
+            background: root.checked ? SettingsTheme.accent : SettingsTheme.card;
+            border-width: root.checked ? 0px : 1px;
+            border-color: SettingsTheme.off;
+
+            Icon {
+                visible: root.checked;
+                size: 16px;
+                path: Icons.check;
+                tint: SettingsTheme.accent-ink;
+                x: 1px;
+                y: 1px;
+            }
+        }
+
+        caption := Label {
+            text: root.text;
+            font-size: SettingsTheme.font-small;
+            vertical-alignment: center;
+        }
+    }
+}

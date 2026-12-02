@@ -1,0 +1,33 @@
+// Champ de saisie surmonté de son libellé.
+//
+// Propriétés : label, text (lecture-écriture), placeholder, secret. Rappel : accepted().
+// Fonction publique : focus-input().
+import { TextEntry } from "text-entry.slint";
+import { Label } from "label.slint";
+import { SettingsTheme } from "settings-theme.slint";
+
+export component LabeledEntry inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> text <=> entry.text;
+    in property <string> placeholder <=> entry.placeholder;
+    in property <bool> secret <=> entry.secret;
+
+    callback accepted();
+
+    public function focus-input() {
+        entry.focus-input();
+    }
+
+    spacing: 4px;
+
+    Label {
+        text: root.label;
+        color: SettingsTheme.ink-muted;
+        font-size: SettingsTheme.font-small;
+    }
+
+    entry := TextEntry {
+        accessible-name: root.label;
+        accepted => { root.accepted(); }
+    }
+}
