@@ -1,0 +1,147 @@
+// Configuration IPv4 et IPv6 d'un profil. Les saisies ne sont enregistrées qu'avec « Appliquer ».
+//
+// Propriétés : profile (vide : port sans profil), device (vide : réseau absent). Rappel : closed().
+import { SegmentedControl } from "../segmented-control.slint";
+import { LabeledEntry } from "../labeled-entry.slint";
+import { PushButton } from "../push-button.slint";
+import { Label } from "../label.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+import { NetworkUi, IpFormData } from "network-ui.slint";
+
+// Réglages d'une famille d'adresses ; `family` : "ipv4" ou "ipv6".
+component IpFamilyFields inherits VerticalLayout {
+    in property <string> title;
+    in property <string> family;
+    in-out property <string> method;
+    in-out property <string> address;
+    in-out property <string> prefix;
+    in-out property <string> gateway;
+    in-out property <string> dns;
+
+    spacing: 10px;
+
+    Label {
+        text: root.title;
+        font-weight: 600;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        SegmentedControl {
+            options: [
+                { value: "auto", label: "Automatique" },
+                { value: "manual", label: "Manuel" },
+                { value: "disabled", label: "Désactivé" },
+            ];
+            value: root.method;
+            picked(method) => { root.method = method; }
+        }
+    }
+
+    if root.method == "manual": HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+
+        LabeledEntry {
+            width: 240px;
+            label: "Adresse " + root.title;
+            placeholder: root.family == "ipv4" ? "192.168.1.20" : "fd00::20";
+            text <=> root.address;
+        }
+
+        LabeledEntry {
+            width: 170px;
+            label: root.family == "ipv4" ? "Préfixe ou masque" : "Longueur du préfixe";
+            text <=> root.prefix;
+        }
+
+        LabeledEntry {
+            width: 240px;
+            label: "Passerelle " + root.title;
+            placeholder: "Facultative";
+            text <=> root.gateway;
+        }
+    }
+
+    if root.method == "auto" || root.method == "manual": LabeledEntry {
+        max-width: 532px;
+        label: "Serveurs DNS " + root.title;
+        placeholder: root.method == "manual" ? "Séparés par des virgules" : "Vide : ceux fournis par le réseau";
+        text <=> root.dns;
+    }
+}
+
+export component IpEditor inherits VerticalLayout {
+    in property <string> profile;
+    in property <string> device;
+
+    callback closed();
+
+    property <string> problem;
+
+    // Lu une fois à l'ouverture : les actualisations n'écrasent pas la saisie.
+    init => {
+        let form = NetworkUi.ip-form(root.profile);
+        v4.method = form.v4-method;
+        v4.address = form.v4-address;
+        v4.prefix = form.v4-prefix;
+        v4.gateway = form.v4-gateway;
+        v4.dns = form.v4-dns;
+        v6.method = form.v6-method;
+        v6.address = form.v6-address;
+        v6.prefix = form.v6-prefix;
+        v6.gateway = form.v6-gateway;
+        v6.dns = form.v6-dns;
+    }
+
+    spacing: 18px;
+
+    v4 := IpFamilyFields {
+        title: "IPv4";
+        family: "ipv4";
+    }
+
+    v6 := IpFamilyFields {
+        title: "IPv6";
+        family: "ipv6";
+    }
+
+    if root.problem != "": Label {
+        text: root.problem;
+        color: SettingsTheme.badge;
+        font-size: SettingsTheme.font-small;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+
+        PushButton {
+            primary: true;
+            text: "Appliquer";
+            clicked => {
+                root.problem = NetworkUi.apply-ip(root.profile, root.device, {
+                    v4-method: v4.method,
+                    v4-address: v4.address,
+                    v4-prefix: v4.prefix,
+                    v4-gateway: v4.gateway,
+                    v4-dns: v4.dns,
+                    v6-method: v6.method,
+                    v6-address: v6.address,
+                    v6-prefix: v6.prefix,
+                    v6-gateway: v6.gateway,
+                    v6-dns: v6.dns,
+                });
+                if (root.problem == "") {
+                    root.closed();
+                }
+            }
+        }
+
+        PushButton {
+            text: "Annuler";
+            clicked => { root.closed(); }
+        }
+    }
+}

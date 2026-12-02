@@ -1,0 +1,105 @@
+// État du réseau vu par l'interface : `src/network.rs` renseigne les propriétés à chaque instantané
+// de `opela::network::NetworkState` et traite les rappels (commandes du client NetworkManager).
+// Les « state » des lignes sont des chaînes : "" (au repos), "connecting", "connected" ; pour
+// l'Ethernet aussi "disconnected", "unmanaged" et "unplugged".
+import { Segment } from "../segmented-control.slint";
+import { Fact } from "../fact-list.slint";
+
+export struct EthernetRow {
+    key: string,
+    device: string,
+    name: string,
+    state: string,
+    status: string,
+    profile: string,
+    profiles: [Segment],
+    autoconnect: bool,
+    metered: bool,
+    details: [Fact],
+}
+
+export struct WifiRow {
+    key: string,
+    device: string,
+    name: string,
+    bars: int,
+    secured: bool,
+    status: string,
+    state: string,
+    profile: string,
+    autoconnect: bool,
+    metered: bool,
+    details: [Fact],
+}
+
+export struct SavedRow { key: string, name: string, status: string }
+
+export struct VpnRow { key: string, name: string, state: string, status: string }
+
+// Formulaire IP d'un profil : v4-* et v6-* (method : auto, manual, disabled...).
+export struct IpFormData {
+    v4-method: string,
+    v4-address: string,
+    v4-prefix: string,
+    v4-gateway: string,
+    v4-dns: string,
+    v6-method: string,
+    v6-address: string,
+    v6-prefix: string,
+    v6-gateway: string,
+    v6-dns: string,
+}
+
+// Réponse à la saisie demandée (security : open, wpa, sae pour un réseau masqué ; method : peap, ttls).
+export struct PromptAnswer {
+    ssid: string,
+    security: string,
+    method: string,
+    identity: string,
+    domain: string,
+    password: string,
+}
+
+export global NetworkUi {
+    in property <bool> service-running;
+    in property <bool> networking-enabled;
+    in property <bool> wifi-present;
+    in property <bool> wifi-enabled;
+    in property <bool> wifi-blocked;
+    in property <bool> scanning;
+    // full, portal, limited, none, unknown
+    in property <string> connectivity;
+    in property <string> primary;
+    in property <[Segment]> wifi-adapters;
+    in property <string> wifi-adapter;
+    in property <[EthernetRow]> ethernet;
+    in property <[WifiRow]> networks;
+    in property <[SavedRow]> saved-networks;
+    in property <[VpnRow]> vpns;
+    in property <string> error;
+    // Saisie attendue : "" (aucune), "password", "enterprise" ou "hidden".
+    in property <string> prompt-kind;
+    in property <string> prompt-title;
+    in property <string> prompt-security;
+    in property <string> prompt-message;
+
+    callback set-networking-enabled(bool);
+    callback set-wifi-enabled(bool);
+    callback set-wifi-adapter(string);
+    callback scan();
+    callback ask-hidden();
+    callback connect-wifi(string);
+    callback connect-ethernet(string, string);
+    callback disconnect-device(string);
+    callback forget(string);
+    callback set-autoconnect(string, bool);
+    callback set-metered(string, bool);
+    callback set-vpn-active(string, bool);
+    callback clear-error();
+    callback cancel-prompt();
+    // Retourne un message d'erreur, vide si la saisie est acceptée et envoyée.
+    callback submit-prompt(PromptAnswer) -> string;
+    callback ip-form(string) -> IpFormData;
+    // Retourne un message d'erreur, vide si le formulaire est valide et envoyé.
+    callback apply-ip(string, string, IpFormData) -> string;
+}

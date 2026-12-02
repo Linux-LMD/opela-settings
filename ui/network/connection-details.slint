@@ -1,0 +1,72 @@
+// Volet d'un port ou d'un réseau : informations, options de son profil et configuration IP.
+//
+// Propriétés : facts, profile (vide : pas de profil), device, autoconnect, metered, ip-editable,
+// forget-label.
+import { FactList, Fact } from "../fact-list.slint";
+import { CheckOption } from "../check-option.slint";
+import { PushButton } from "../push-button.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+import { NetworkUi } from "network-ui.slint";
+import { IpEditor } from "ip-editor.slint";
+
+export component ConnectionDetails inherits VerticalLayout {
+    in property <[Fact]> facts;
+    in property <string> profile;
+    in property <string> device;
+    in property <bool> autoconnect: true;
+    in property <bool> metered: false;
+    in property <bool> ip-editable: false;
+    in property <string> forget-label: "Oublier ce réseau";
+
+    property <bool> editing: false;
+
+    spacing: 14px;
+    padding-bottom: 16px;
+
+    Rectangle {
+        height: 1px;
+        background: SettingsTheme.divider;
+    }
+
+    if root.facts.length > 0: FactList {
+        facts: root.facts;
+    }
+
+    if root.profile != "": HorizontalLayout {
+        spacing: 16px;
+        alignment: start;
+
+        CheckOption {
+            text: "Connexion automatique";
+            checked: root.autoconnect;
+            toggled(enabled) => { NetworkUi.set-autoconnect(root.profile, enabled); }
+        }
+
+        CheckOption {
+            text: "Connexion limitée (données comptées)";
+            checked: root.metered;
+            toggled(metered) => { NetworkUi.set-metered(root.profile, metered); }
+        }
+    }
+
+    if (root.profile != "" || root.ip-editable) && !root.editing: HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+
+        if root.ip-editable: PushButton {
+            text: "Configuration IP…";
+            clicked => { root.editing = true; }
+        }
+
+        if root.profile != "": PushButton {
+            text: root.forget-label;
+            clicked => { NetworkUi.forget(root.profile); }
+        }
+    }
+
+    if root.editing: IpEditor {
+        profile: root.profile;
+        device: root.device;
+        closed => { root.editing = false; }
+    }
+}

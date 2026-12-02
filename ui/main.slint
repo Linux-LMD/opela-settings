@@ -8,6 +8,8 @@ import { SettingsCatalog, Category } from "catalog.slint";
 import { SettingsTheme } from "settings-theme.slint";
 import { DesktopState } from "desktop-state.slint";
 import { Segment } from "segmented-control.slint";
+import { Fact } from "fact-list.slint";
+import { NetworkUi, EthernetRow, WifiRow, SavedRow, VpnRow, IpFormData, PromptAnswer } from "network/network-ui.slint";
 import { AppearancePage } from "pages/appearance-page.slint";
 import { DisplayPage } from "pages/display-page.slint";
 import { DevicesPage } from "pages/devices-page.slint";
@@ -15,7 +17,8 @@ import { NetworkPage } from "pages/network-page.slint";
 import { AboutPage } from "pages/about-page.slint";
 import { PlaceholderPage } from "pages/placeholder-page.slint";
 
-export { Theme, DesktopState, SettingsCatalog, SettingsTheme, Category, Segment }
+export { Theme, DesktopState, SettingsCatalog, SettingsTheme, Category, Segment, Fact }
+export { NetworkUi, EthernetRow, WifiRow, SavedRow, VpnRow, IpFormData, PromptAnswer }
 
 export component MainWindow inherits Window {
     in-out property <string> current-key: "appearance";

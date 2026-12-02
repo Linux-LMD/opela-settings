@@ -1,0 +1,130 @@
+// Saisie demandée pour rejoindre un réseau : mot de passe, compte d'entreprise ou réseau masqué
+// (`NetworkUi.prompt-kind`). Créée à chaque nouvelle demande : les champs repartent vides.
+import { ModalDialog } from "../modal-dialog.slint";
+import { LabeledEntry } from "../labeled-entry.slint";
+import { SegmentedControl } from "../segmented-control.slint";
+import { CheckOption } from "../check-option.slint";
+import { PushButton } from "../push-button.slint";
+import { Label } from "../label.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+import { NetworkUi } from "network-ui.slint";
+
+export component NetworkDialog inherits ModalDialog {
+    property <bool> hidden: NetworkUi.prompt-kind == "hidden";
+    property <bool> enterprise: NetworkUi.prompt-kind == "enterprise";
+    // Réseau masqué seulement.
+    property <string> security: "wpa";
+    property <string> method: "peap";
+    property <bool> revealed: false;
+    property <string> problem;
+    property <string> ssid-text;
+    property <string> identity-text;
+    property <string> domain-text;
+    property <string> password-text;
+    property <bool> needs-password: !root.hidden || root.security != "open";
+
+    function submit() {
+        root.problem = NetworkUi.submit-prompt({
+            ssid: root.ssid-text,
+            security: root.security,
+            method: root.method,
+            identity: root.identity-text,
+            domain: root.domain-text,
+            password: root.password-text,
+        });
+    }
+
+    title: NetworkUi.prompt-title;
+    dismissed => { NetworkUi.cancel-prompt(); }
+
+    if NetworkUi.prompt-message != "": Label {
+        text: NetworkUi.prompt-message;
+        color: SettingsTheme.badge;
+        font-size: SettingsTheme.font-small;
+        wrap: word-wrap;
+    }
+
+    if root.hidden: LabeledEntry {
+        text <=> root.ssid-text;
+        label: "Nom du réseau (SSID)";
+        accepted => { root.submit(); }
+        init => { self.focus-input(); }
+    }
+
+    if root.hidden: HorizontalLayout {
+        alignment: start;
+        SegmentedControl {
+            options: [
+                { value: "open", label: "Ouvert" },
+                { value: "wpa", label: "WPA / WPA2" },
+                { value: "sae", label: "WPA3" },
+            ];
+            value: root.security;
+            picked(security) => { root.security = security; }
+        }
+    }
+
+    if root.enterprise: HorizontalLayout {
+        alignment: start;
+        SegmentedControl {
+            options: [{ value: "peap", label: "PEAP" }, { value: "ttls", label: "TTLS" }];
+            value: root.method;
+            picked(method) => { root.method = method; }
+        }
+    }
+
+    if root.enterprise: LabeledEntry {
+        text <=> root.identity-text;
+        label: "Identifiant";
+        accepted => { root.submit(); }
+        init => { self.focus-input(); }
+    }
+
+    if root.needs-password: LabeledEntry {
+        text <=> root.password-text;
+        label: "Mot de passe";
+        secret: !root.revealed;
+        accepted => { root.submit(); }
+        init => {
+            if (!root.hidden && !root.enterprise) {
+                self.focus-input();
+            }
+        }
+    }
+
+    if root.needs-password: CheckOption {
+        text: "Afficher le mot de passe";
+        checked: root.revealed;
+        toggled(revealed) => { root.revealed = revealed; }
+    }
+
+    if root.enterprise: LabeledEntry {
+        text <=> root.domain-text;
+        label: "Domaine du serveur (recommandé)";
+        placeholder: "exemple.fr";
+        accepted => { root.submit(); }
+    }
+
+    if root.problem != "": Label {
+        text: root.problem;
+        color: SettingsTheme.badge;
+        font-size: SettingsTheme.font-small;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+
+        PushButton {
+            text: "Annuler";
+            clicked => { NetworkUi.cancel-prompt(); }
+        }
+
+        PushButton {
+            primary: true;
+            text: "Se connecter";
+            clicked => { root.submit(); }
+        }
+    }
+}

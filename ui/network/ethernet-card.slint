@@ -1,0 +1,77 @@
+// Un port Ethernet : état, connexion, et volet de détails.
+import { SettingsCard } from "../settings-card.slint";
+import { SettingsRow } from "../settings-row.slint";
+import { PushButton } from "../push-button.slint";
+import { IconButton } from "../icon-button.slint";
+import { SegmentedControl } from "../segmented-control.slint";
+import { Icons } from "../icons.slint";
+import { NetworkUi, EthernetRow } from "network-ui.slint";
+import { ConnectionDetails } from "connection-details.slint";
+
+export component EthernetCard inherits SettingsCard {
+    in property <EthernetRow> port;
+
+    property <bool> expanded: false;
+
+    VerticalLayout {
+        SettingsRow {
+            icon: Icons.ethernet;
+            title: "Ethernet (" + root.port.name + ")";
+            subtitle: root.port.status;
+            separator: false;
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+
+                VerticalLayout {
+                    alignment: center;
+
+                    if root.port.state != "unmanaged" && root.port.state != "unplugged": PushButton {
+                        text: root.port.state == "connected" ? "Déconnecter"
+                            : root.port.state == "connecting" ? "Annuler" : "Connecter";
+                        clicked => {
+                            if (root.port.state == "disconnected") {
+                                NetworkUi.connect-ethernet(root.port.device, root.port.profile);
+                            } else {
+                                NetworkUi.disconnect-device(root.port.device);
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+
+                    IconButton {
+                        icon: root.expanded ? Icons.chevron-up : Icons.chevron-down;
+                        accessible-name: (root.expanded ? "Masquer les détails de " : "Détails de ") + root.port.name;
+                        clicked => { root.expanded = !root.expanded; }
+                    }
+                }
+            }
+        }
+
+        if root.expanded && root.port.profiles.length > 1: SettingsRow {
+            title: "Profil";
+            subtitle: "En choisir un l'active.";
+            stacked: true;
+
+            SegmentedControl {
+                options: root.port.profiles;
+                value: root.port.profile;
+                picked(profile) => { NetworkUi.connect-ethernet(root.port.device, profile); }
+            }
+        }
+
+        if root.expanded: ConnectionDetails {
+            facts: root.port.details;
+            profile: root.port.profile;
+            device: root.port.device;
+            autoconnect: root.port.autoconnect;
+            metered: root.port.metered;
+            ip-editable: root.port.state != "unmanaged";
+            forget-label: "Supprimer le profil";
+        }
+    }
+}

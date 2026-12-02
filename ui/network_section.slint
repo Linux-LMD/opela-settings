@@ -1,16 +1,102 @@
-// PLACEHOLDER de la section réseau (wave 2 : état, Ethernet, Wi-Fi, VPN, éditeur IP). Remplacer
-// ce composant par l'interface réelle, branchée par `src/network.rs` (`attach`) ; la spécification
-// est dans `qml/network/` et `src/network_controller.cpp` tant qu'ils ne sont pas supprimés.
-// `NetworkPage` l'insère dans la page « Réseau et Internet » et lui donne la largeur de la page.
-import { EmptyState } from "@opela";
+// Section « Réseau et Internet » : état général, Ethernet, Wi-Fi et VPN. Branchée par
+// `src/network.rs` (`attach`) à la globale `NetworkUi` (ui/network/network-ui.slint).
+// `NetworkPage` l'insère dans la page et affiche la saisie (`NetworkDialog`) par-dessus.
 import { SettingsCard } from "settings-card.slint";
+import { SettingsRow } from "settings-row.slint";
+import { ToggleSwitch } from "toggle-switch.slint";
+import { PushButton } from "push-button.slint";
+import { Label } from "label.slint";
+import { Icons } from "icons.slint";
+import { SettingsTheme } from "settings-theme.slint";
+import { NetworkUi } from "network/network-ui.slint";
+import { EthernetCard } from "network/ethernet-card.slint";
+import { WifiSection } from "network/wifi-section.slint";
 
-export component NetworkSection inherits SettingsCard {
-    preferred-height: 160px;
+export component NetworkSection inherits VerticalLayout {
+    spacing: SettingsTheme.gap;
 
-    EmptyState {
-        alignment: center;
-        title: "À venir";
-        description: "Les réglages réseau (Ethernet, Wi-Fi, VPN) arrivent bientôt.";
+    if NetworkUi.error != "": SettingsCard {
+        SettingsRow {
+            icon: Icons.about;
+            title: "Un problème est survenu";
+            subtitle: NetworkUi.error;
+
+            VerticalLayout {
+                alignment: center;
+                PushButton {
+                    text: "Fermer";
+                    clicked => { NetworkUi.clear-error(); }
+                }
+            }
+        }
+    }
+
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.globe;
+            title: !NetworkUi.service-running || !NetworkUi.networking-enabled ? "Réseau indisponible"
+                : NetworkUi.primary == "" ? "Non connecté" : "Connecté : " + NetworkUi.primary;
+            subtitle: !NetworkUi.service-running ? "NetworkManager ne répond pas."
+                : !NetworkUi.networking-enabled ? "La gestion du réseau est désactivée."
+                : NetworkUi.connectivity == "full" ? "Accès à Internet."
+                : NetworkUi.connectivity == "portal" ? "Ce réseau demande de vous identifier sur sa page de connexion."
+                : NetworkUi.connectivity == "limited" ? "Réseau local uniquement : pas d'accès à Internet."
+                : NetworkUi.connectivity == "none" ? "Aucun réseau." : "";
+
+            if NetworkUi.service-running && !NetworkUi.networking-enabled: VerticalLayout {
+                alignment: center;
+                PushButton {
+                    primary: true;
+                    text: "Activer";
+                    clicked => { NetworkUi.set-networking-enabled(true); }
+                }
+            }
+        }
+    }
+
+    if NetworkUi.ethernet.length > 0: Label {
+        text: "Ethernet";
+        font-weight: 600;
+    }
+
+    for port in NetworkUi.ethernet: EthernetCard {
+        port: port;
+    }
+
+    if NetworkUi.wifi-present: WifiSection { }
+
+    if NetworkUi.vpns.length > 0: Label {
+        text: "VPN";
+        font-weight: 600;
+    }
+
+    if NetworkUi.vpns.length > 0: SettingsCard {
+        VerticalLayout {
+            for vpn[index] in NetworkUi.vpns: SettingsRow {
+                separator: index > 0;
+                icon: Icons.shield;
+                title: vpn.name;
+                subtitle: vpn.status;
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: end;
+
+                    ToggleSwitch {
+                        accessible-name: "VPN " + vpn.name;
+                        checked: vpn.state != "";
+                        toggled(active) => { NetworkUi.set-vpn-active(vpn.key, active); }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        PushButton {
+                            text: "Supprimer";
+                            clicked => { NetworkUi.forget(vpn.key); }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

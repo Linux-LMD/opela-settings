@@ -283,7 +283,15 @@ mod tests {
     fn snapshot_pages() {
         slint::platform::set_platform(Box::new(TestPlatform)).expect("plateforme");
         for dark in [false, true] {
-            for key in ["appearance", "display", "devices", "network", "about", "sound"] {
+            for (name, key) in [
+                ("appearance", "appearance"),
+                ("display", "display"),
+                ("devices", "devices"),
+                ("network", "network"),
+                ("network-prompt", "network"),
+                ("about", "about"),
+                ("sound", "sound"),
+            ] {
                 let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
                 NEXT_WINDOW.with_borrow_mut(|next| *next = Some(Rc::clone(&adapter)));
                 let window = MainWindow::new().expect("fenêtre");
@@ -300,6 +308,14 @@ mod tests {
                 );
                 let catalog = window.global::<SettingsCatalog>().get_categories();
                 let category = catalog.iter().find(|c| c.key == key).expect("catégorie");
+                if key == "network" {
+                    let demo = if name == "network-prompt" {
+                        network::demo::with_prompt()
+                    } else {
+                        network::demo::state()
+                    };
+                    network::apply(&window, &demo);
+                }
                 window.set_current_key(category.key);
                 window.set_current_title(category.title);
                 window.show().expect("affichage");
@@ -310,7 +326,7 @@ mod tests {
                     renderer.render(&mut pixels, width as usize);
                 }));
                 write_ppm(
-                    &format!("{key}-{}", if dark { "dark" } else { "light" }),
+                    &format!("{name}-{}", if dark { "dark" } else { "light" }),
                     width,
                     height,
                     &pixels,

@@ -1,7 +1,18 @@
-// Réseau et Internet : la section réseau (placeholder pour l'instant, cf. network_section.slint).
+// Réseau et Internet : la section réseau, avec la saisie (mot de passe...) par-dessus la page.
 import { SettingsPage } from "../settings-page.slint";
 import { NetworkSection } from "../network_section.slint";
+import { NetworkDialog } from "../network/network-dialog.slint";
+import { NetworkUi } from "../network/network-ui.slint";
 
-export component NetworkPage inherits SettingsPage {
-    NetworkSection { }
+export component NetworkPage inherits Rectangle {
+    in property <string> title;
+
+    SettingsPage {
+        title: root.title;
+
+        NetworkSection { }
+    }
+
+    // Le contenu défile ; la boîte reste fixe par-dessus.
+    if NetworkUi.prompt-kind != "": NetworkDialog { }
 }

@@ -1,0 +1,172 @@
+// Wi-Fi : interrupteur, choix de la carte s'il y en a plusieurs, réseaux visibles et enregistrés.
+import { SettingsCard } from "../settings-card.slint";
+import { SettingsRow } from "../settings-row.slint";
+import { ToggleSwitch } from "../toggle-switch.slint";
+import { SegmentedControl } from "../segmented-control.slint";
+import { PushButton } from "../push-button.slint";
+import { IconButton } from "../icon-button.slint";
+import { Spinner } from "../spinner.slint";
+import { Label } from "../label.slint";
+import { Icons } from "../icons.slint";
+import { NetworkUi } from "network-ui.slint";
+import { ConnectionDetails } from "connection-details.slint";
+
+export component WifiSection inherits VerticalLayout {
+    property <string> expanded-key;
+    property <bool> listed: NetworkUi.wifi-enabled && !NetworkUi.wifi-blocked;
+
+    pure function signal-icon(bars: int) -> string {
+        bars <= 1 ? Icons.wifi1 : bars == 2 ? Icons.wifi2 : bars == 3 ? Icons.wifi3 : Icons.network
+    }
+
+    spacing: 16px;
+
+    Label {
+        text: "Wi-Fi";
+        font-weight: 600;
+    }
+
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.network;
+            title: "Wi-Fi";
+            subtitle: NetworkUi.wifi-blocked ? "Coupé par un interrupteur matériel ou le mode avion."
+                : NetworkUi.wifi-enabled ? "Activé" : "Désactivé";
+
+            ToggleSwitch {
+                accessible-name: "Wi-Fi";
+                enabled: !NetworkUi.wifi-blocked;
+                opacity: self.enabled ? 1 : 0.55;
+                checked: NetworkUi.wifi-enabled && !NetworkUi.wifi-blocked;
+                toggled(enabled) => { NetworkUi.set-wifi-enabled(enabled); }
+            }
+        }
+
+        if NetworkUi.wifi-adapters.length > 1: SettingsRow {
+            title: "Carte Wi-Fi";
+            subtitle: "Les réseaux ci-dessous sont ceux de la carte choisie.";
+
+            SegmentedControl {
+                options: NetworkUi.wifi-adapters;
+                value: NetworkUi.wifi-adapter;
+                picked(device) => { NetworkUi.set-wifi-adapter(device); }
+            }
+        }
+    }
+
+    if root.listed: HorizontalLayout {
+        spacing: 8px;
+        height: 34px;
+
+        Label {
+            text: "Réseaux disponibles";
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        if NetworkUi.scanning: VerticalLayout {
+            alignment: center;
+            Spinner { }
+        }
+
+        PushButton {
+            text: "Actualiser";
+            enabled: !NetworkUi.scanning;
+            clicked => { NetworkUi.scan(); }
+        }
+
+        PushButton {
+            text: "Réseau masqué…";
+            clicked => { NetworkUi.ask-hidden(); }
+        }
+    }
+
+    if root.listed: SettingsCard {
+        VerticalLayout {
+            for network[index] in NetworkUi.networks: VerticalLayout {
+                property <bool> expanded: root.expanded-key == network.key;
+
+                SettingsRow {
+                    separator: index > 0;
+                    icon: root.signal-icon(network.bars);
+                    icon-backdrop: Icons.network;
+                    title: network.name;
+                    subtitle: network.status;
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            PushButton {
+                                primary: network.state == "";
+                                text: network.state == "connected" ? "Déconnecter"
+                                    : network.state == "connecting" ? "Annuler" : "Se connecter";
+                                clicked => {
+                                    if (network.state == "") {
+                                        NetworkUi.connect-wifi(network.key);
+                                    } else {
+                                        NetworkUi.disconnect-device(network.device);
+                                    }
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            IconButton {
+                                icon: expanded ? Icons.chevron-up : Icons.chevron-down;
+                                accessible-name: (expanded ? "Masquer les détails de " : "Détails de ") + network.name;
+                                clicked => { root.expanded-key = expanded ? "" : network.key; }
+                            }
+                        }
+                    }
+                }
+
+                if expanded: ConnectionDetails {
+                    facts: network.details;
+                    profile: network.profile;
+                    device: network.device;
+                    autoconnect: network.autoconnect;
+                    metered: network.metered;
+                    ip-editable: network.profile != "";
+                }
+            }
+
+            if NetworkUi.networks.length == 0: SettingsRow {
+                separator: false;
+                title: "Aucun réseau détecté";
+                subtitle: "Approchez-vous d'un point d'accès, puis actualisez.";
+            }
+        }
+    }
+
+    if NetworkUi.saved-networks.length > 0: Label {
+        text: NetworkUi.wifi-enabled ? "Autres réseaux enregistrés" : "Réseaux enregistrés";
+        font-weight: 600;
+    }
+
+    if NetworkUi.saved-networks.length > 0: SettingsCard {
+        VerticalLayout {
+            for saved[index] in NetworkUi.saved-networks: SettingsRow {
+                separator: index > 0;
+                icon: Icons.network;
+                title: saved.name;
+                subtitle: saved.status;
+
+                VerticalLayout {
+                    alignment: center;
+
+                    PushButton {
+                        text: "Oublier";
+                        clicked => { NetworkUi.forget(saved.key); }
+                    }
+                }
+            }
+        }
+    }
+}
