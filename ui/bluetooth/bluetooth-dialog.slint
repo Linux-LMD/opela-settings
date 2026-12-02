@@ -1,0 +1,85 @@
+// Demande d'appairage de BlueZ (`BluetoothUi.request-*`), par-dessus la page. Échap refuse ou ferme.
+// Créée quand une demande apparaît ; une demande différente (`request-subject`) repart d'un champ vide.
+import { ModalDialog } from "../modal-dialog.slint";
+import { TextEntry } from "../text-entry.slint";
+import { PushButton } from "../push-button.slint";
+import { Label } from "../label.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+import { BluetoothUi } from "bluetooth-ui.slint";
+
+export component BluetoothDialog inherits ModalDialog {
+    property <string> kind: BluetoothUi.request-kind;
+    property <bool> entry: root.kind == "pin" || root.kind == "passkey";
+    property <bool> confirming: root.kind == "confirm" || root.kind == "authorize" || root.kind == "service";
+    property <string> subject: BluetoothUi.request-subject;
+    property <bool> invalid: false;
+
+    function submit() {
+        root.invalid = !BluetoothUi.accept(code.text);
+    }
+
+    function reset() {
+        root.invalid = false;
+        code.text = "";
+        if (root.entry) {
+            code.focus-input();
+        } else {
+            refusal.focus();
+        }
+    }
+
+    title: BluetoothUi.request-device-name;
+    dismissed => { BluetoothUi.refuse(); }
+    changed subject => { root.reset(); }
+    init => { root.reset(); }
+
+    Label {
+        text: root.kind == "confirm" ? "Vérifiez que ce code est bien celui affiché sur l'appareil."
+            : root.kind == "authorize" ? "Autoriser cet appareil à s'appairer avec cet ordinateur ?"
+            : root.kind == "service" ? "Autoriser cet appareil à utiliser un service de cet ordinateur ?"
+            : root.kind == "pin" ? "Saisissez le code PIN de l'appareil."
+            : root.kind == "passkey" ? "Saisissez le code à six chiffres affiché sur l'appareil."
+            : root.kind == "display" ? "Saisissez ce code sur l'appareil, puis validez."
+            : root.kind == "abandoned" ? "L'appairage a été interrompu : l'appareil l'a abandonné ou le délai a expiré."
+            : "";
+        color: SettingsTheme.ink-muted;
+        wrap: word-wrap;
+    }
+
+    if BluetoothUi.request-code != "": Label {
+        text: BluetoothUi.request-code;
+        font-size: 32px;
+        font-weight: 600;
+        letter-spacing: 6px;
+        horizontal-alignment: center;
+    }
+
+    code := TextEntry {
+        visible: root.entry;
+        height: root.entry ? self.preferred-height : 0px;
+        placeholder: root.kind == "pin" ? "Code PIN" : "Code à six chiffres";
+        accepted => { root.submit(); }
+    }
+
+    if root.invalid: Label {
+        text: "Ce code n'est pas valide.";
+        color: SettingsTheme.badge;
+        font-size: SettingsTheme.font-small;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+
+        refusal := PushButton {
+            text: root.kind == "abandoned" ? "Fermer" : root.confirming ? "Refuser" : "Annuler";
+            clicked => { BluetoothUi.refuse(); }
+        }
+
+        if root.kind != "display" && root.kind != "abandoned": PushButton {
+            primary: true;
+            text: root.kind == "authorize" || root.kind == "service" ? "Autoriser" : "Appairer";
+            clicked => { root.submit(); }
+        }
+    }
+}

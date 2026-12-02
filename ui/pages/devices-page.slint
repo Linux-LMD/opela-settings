@@ -1,4 +1,4 @@
-// Bluetooth et appareils : la section Bluetooth (placeholder pour l'instant), puis le clavier
+// Bluetooth et appareils : la section Bluetooth, puis le clavier
 // (disposition et répétition, appliquées par le compositeur).
 import { SettingsPage } from "../settings-page.slint";
 import { SettingsCard } from "../settings-card.slint";
@@ -9,82 +9,93 @@ import { Label } from "../label.slint";
 import { Icons } from "../icons.slint";
 import { DesktopState } from "../desktop-state.slint";
 import { BluetoothSection } from "../bluetooth_section.slint";
+import { BluetoothDialog } from "../bluetooth/bluetooth-dialog.slint";
+import { BluetoothUi } from "../bluetooth/bluetooth-ui.slint";
 
-export component DevicesPage inherits SettingsPage {
-    BluetoothSection { }
+export component DevicesPage inherits Rectangle {
+    in property <string> title;
 
-    Label {
-        text: "Clavier";
-        font-weight: 600;
+    SettingsPage {
+        title: root.title;
+
+        BluetoothSection { }
+
+        Label {
+            text: "Clavier";
+            font-weight: 600;
+        }
+
+        SettingsCard {
+            SettingsRow {
+                icon: Icons.keyboard;
+                title: "Disposition du clavier";
+                subtitle: "« Système » garde la disposition par défaut.";
+                stacked: true;
+
+                SegmentedControl {
+                    options: [
+                        { value: "", label: "Système" },
+                        { value: "fr", label: "Français" },
+                        { value: "be", label: "Belge" },
+                        { value: "ch", label: "Suisse" },
+                        { value: "us", label: "Anglais (US)" },
+                        { value: "gb", label: "Anglais (GB)" },
+                        { value: "de", label: "Allemand" },
+                        { value: "es", label: "Espagnol" },
+                        { value: "it", label: "Italien" },
+                    ];
+                    per-row: 5;
+                    value: DesktopState.keyboard-layout;
+                    picked(layout) => { DesktopState.set-keyboard-layout(layout); }
+                }
+            }
+
+            SettingsRow {
+                icon: Icons.clock;
+                title: "Délai avant répétition";
+                subtitle: "Durée d'appui avant que la touche se répète.";
+
+                SegmentedControl {
+                    options: [
+                        { value: "250", label: "250 ms" },
+                        { value: "400", label: "400 ms" },
+                        { value: "600", label: "600 ms" },
+                        { value: "900", label: "900 ms" },
+                    ];
+                    value: "\{DesktopState.repeat-delay}";
+                    picked(delay) => { DesktopState.set-repeat-delay(delay); }
+                }
+            }
+
+            SettingsRow {
+                icon: Icons.repeat;
+                title: "Vitesse de répétition";
+                subtitle: "Cadence d'une touche maintenue.";
+
+                SegmentedControl {
+                    options: [
+                        { value: "0", label: "Désactivée" },
+                        { value: "15", label: "Lente" },
+                        { value: "25", label: "Normale" },
+                        { value: "40", label: "Rapide" },
+                    ];
+                    value: "\{DesktopState.repeat-rate}";
+                    picked(rate) => { DesktopState.set-repeat-rate(rate); }
+                }
+            }
+
+            SettingsRow {
+                icon: Icons.text-size;
+                title: "Zone d'essai";
+                subtitle: "Vérifiez la disposition et la répétition.";
+
+                TextEntry {
+                    placeholder: "Essayez votre clavier ici…";
+                }
+            }
+        }
     }
 
-    SettingsCard {
-        SettingsRow {
-            icon: Icons.keyboard;
-            title: "Disposition du clavier";
-            subtitle: "« Système » garde la disposition par défaut.";
-            stacked: true;
-
-            SegmentedControl {
-                options: [
-                    { value: "", label: "Système" },
-                    { value: "fr", label: "Français" },
-                    { value: "be", label: "Belge" },
-                    { value: "ch", label: "Suisse" },
-                    { value: "us", label: "Anglais (US)" },
-                    { value: "gb", label: "Anglais (GB)" },
-                    { value: "de", label: "Allemand" },
-                    { value: "es", label: "Espagnol" },
-                    { value: "it", label: "Italien" },
-                ];
-                per-row: 5;
-                value: DesktopState.keyboard-layout;
-                picked(layout) => { DesktopState.set-keyboard-layout(layout); }
-            }
-        }
-
-        SettingsRow {
-            icon: Icons.clock;
-            title: "Délai avant répétition";
-            subtitle: "Durée d'appui avant que la touche se répète.";
-
-            SegmentedControl {
-                options: [
-                    { value: "250", label: "250 ms" },
-                    { value: "400", label: "400 ms" },
-                    { value: "600", label: "600 ms" },
-                    { value: "900", label: "900 ms" },
-                ];
-                value: "\{DesktopState.repeat-delay}";
-                picked(delay) => { DesktopState.set-repeat-delay(delay); }
-            }
-        }
-
-        SettingsRow {
-            icon: Icons.repeat;
-            title: "Vitesse de répétition";
-            subtitle: "Cadence d'une touche maintenue.";
-
-            SegmentedControl {
-                options: [
-                    { value: "0", label: "Désactivée" },
-                    { value: "15", label: "Lente" },
-                    { value: "25", label: "Normale" },
-                    { value: "40", label: "Rapide" },
-                ];
-                value: "\{DesktopState.repeat-rate}";
-                picked(rate) => { DesktopState.set-repeat-rate(rate); }
-            }
-        }
-
-        SettingsRow {
-            icon: Icons.text-size;
-            title: "Zone d'essai";
-            subtitle: "Vérifiez la disposition et la répétition.";
-
-            TextEntry {
-                placeholder: "Essayez votre clavier ici…";
-            }
-        }
-    }
+    // Le contenu défile ; la demande d'appairage reste fixe par-dessus.
+    if BluetoothUi.request-kind != "": BluetoothDialog { }
 }

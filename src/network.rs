@@ -457,7 +457,10 @@ mod tests {
                 gateway: "10.0.0.1".into(),
                 dns: "1.1.1.1".into(),
             },
-            ipv6: IpFamilyForm { method: "auto".into(), ..IpFamilyForm::default() },
+            ipv6: IpFamilyForm {
+                method: "auto".into(),
+                ..IpFamilyForm::default()
+            },
         };
         assert_eq!(ip_form(&form_data(&form)), form);
     }

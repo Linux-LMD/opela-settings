@@ -1,0 +1,86 @@
+// État du Bluetooth vu par l'interface : `src/bluetooth.rs` renseigne les propriétés à chaque
+// instantané de `opela::bluetooth::State` et traite les rappels (commandes du client BlueZ).
+import { Icons } from "../icons.slint";
+
+// Appareil d'une liste. `kind` : nom d'icône freedesktop (BlueZ) ; `operation` : "", "Pair",
+// "Connect" ou "Disconnect" ; `battery` : -1 si inconnue ; `strength` : 0 à 3.
+export struct BtDevice {
+    path: string,
+    name: string,
+    address: string,
+    kind: string,
+    operation: string,
+    battery: int,
+    strength: int,
+    trusted: bool,
+}
+
+export global BluetoothUi {
+    in property <bool> service-running;
+    in property <bool> available;
+    in property <bool> powered;
+    in property <bool> discoverable;
+    in property <bool> scanning;
+    in property <bool> show-unnamed;
+    in property <string> adapter-name;
+    in property <int> unnamed-count;
+    in property <[BtDevice]> connected;
+    in property <[BtDevice]> paired;
+    in property <[BtDevice]> nearby;
+    // Message d'erreur, vide si tout va bien.
+    in property <string> error;
+    // Demande d'appairage : "" (aucune), "confirm", "authorize", "service", "pin", "passkey",
+    // "display" ou "abandoned".
+    in property <string> request-kind;
+    // Change à chaque nouvelle demande, pas quand un code affiché est seulement répété.
+    in property <string> request-subject;
+    in property <string> request-device-name;
+    in property <string> request-code;
+
+    // La page Bluetooth s'affiche ou se ferme : le client ne vit que pendant ce temps.
+    callback activate();
+    callback deactivate();
+    callback set-powered(bool);
+    callback set-show-unnamed(bool);
+    callback search();
+    callback pair(string);
+    callback cancel-pairing(string);
+    callback connect(string);
+    callback disconnect(string);
+    callback set-trusted(string, bool);
+    callback remove(string);
+    // Retourne faux si le code (PIN ou passkey) est invalide : la demande reste affichée.
+    callback accept(string) -> bool;
+    callback refuse();
+    callback clear-error();
+
+    // Icône et libellé d'après le nom d'icône freedesktop de BlueZ.
+    public pure function kind-icon(kind: string) -> string {
+        kind == "audio-headset" || kind == "audio-headphones" ? Icons.headset
+        : kind == "audio-card" ? Icons.speaker
+        : kind == "input-mouse" || kind == "input-tablet" ? Icons.mouse
+        : kind == "input-keyboard" ? Icons.keyboard
+        : kind == "input-gaming" ? Icons.gamepad
+        : kind == "phone" ? Icons.companion
+        : kind == "computer" ? Icons.display
+        : kind == "video-display" ? Icons.television
+        : Icons.bluetooth
+    }
+
+    public pure function kind-label(kind: string) -> string {
+        kind == "audio-headset" || kind == "audio-headphones" ? "Casque audio"
+        : kind == "audio-card" ? "Enceinte"
+        : kind == "input-mouse" ? "Souris"
+        : kind == "input-tablet" ? "Tablette graphique"
+        : kind == "input-keyboard" ? "Clavier"
+        : kind == "input-gaming" ? "Manette de jeu"
+        : kind == "phone" ? "Téléphone"
+        : kind == "computer" ? "Ordinateur"
+        : kind == "video-display" ? "Téléviseur"
+        : "Appareil Bluetooth"
+    }
+
+    public pure function strength-label(strength: int) -> string {
+        strength == 1 ? "signal faible" : strength == 2 ? "signal moyen" : strength >= 3 ? "signal fort" : ""
+    }
+}

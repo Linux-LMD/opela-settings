@@ -265,6 +265,15 @@ mod tests {
         }
     }
 
+    /// Fenêtre principale sans écran, pour les tests qui lisent ou renseignent des globales.
+    pub(crate) fn headless_window() -> MainWindow {
+        let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        NEXT_WINDOW.with_borrow_mut(|next| *next = Some(Rc::clone(&adapter)));
+        // Déjà fait sur ce fil : l'erreur est sans importance.
+        let _ = slint::platform::set_platform(Box::new(TestPlatform));
+        MainWindow::new().expect("fenêtre")
+    }
+
     fn write_ppm(name: &str, width: u32, height: u32, pixels: &[PremultipliedRgbaColor]) {
         let dir = std::env::var("OPELA_SNAPSHOT_DIR").expect("OPELA_SNAPSHOT_DIR");
         let mut data = format!("P6\n{width} {height}\n255\n").into_bytes();
@@ -287,6 +296,9 @@ mod tests {
                 ("appearance", "appearance"),
                 ("display", "display"),
                 ("devices", "devices"),
+                ("bluetooth", "devices"),
+                ("bluetooth-confirm", "devices"),
+                ("bluetooth-pin", "devices"),
                 ("network", "network"),
                 ("network-prompt", "network"),
                 ("about", "about"),
@@ -316,10 +328,26 @@ mod tests {
                     };
                     network::apply(&window, &demo);
                 }
+                if key == "devices" && name.starts_with("bluetooth") {
+                    use opela::bluetooth::RequestKind;
+                    let demo = match name {
+                        "bluetooth-confirm" => bluetooth::demo::with_request(RequestKind::Confirm, "004217"),
+                        "bluetooth-pin" => bluetooth::demo::with_request(RequestKind::Pin, ""),
+                        _ => bluetooth::demo::state(),
+                    };
+                    bluetooth::apply(&window, &demo);
+                }
                 window.set_current_key(category.key);
                 window.set_current_title(category.title);
                 window.show().expect("affichage");
-                let (width, height) = (1152_u32, 1000_u32);
+                let (width, height) = (
+                    1152_u32,
+                    if name.starts_with("bluetooth") {
+                        1250_u32
+                    } else {
+                        1000_u32
+                    },
+                );
                 adapter.set_size(PhysicalSize::new(width, height));
                 let mut pixels = vec![PremultipliedRgbaColor::default(); (width * height) as usize];
                 assert!(adapter.draw_if_needed(|renderer| {

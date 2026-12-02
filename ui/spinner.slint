@@ -1,11 +1,20 @@
 // Indicateur d'activité, animé tant qu'il est affiché. Propriété : size (14px).
+// L'icône tourne dans un conteneur fixe : Slint n'applique pas `transform-rotation` à l'élément
+// racine d'un composant.
 import { Icon } from "icon.slint";
 import { Icons } from "icons.slint";
 import { SettingsTheme } from "settings-theme.slint";
 
-export component Spinner inherits Icon {
-    path: Icons.spinner;
-    tint: SettingsTheme.accent;
-    size: 14px;
-    transform-rotation: mod(animation-tick() / 900ms, 1.0) * 360deg;
+export component Spinner inherits Rectangle {
+    in property <length> size: 14px;
+
+    width: size;
+    height: size;
+
+    Icon {
+        path: Icons.spinner;
+        tint: SettingsTheme.accent;
+        size: root.size;
+        transform-rotation: mod(animation-tick() / 900ms, 1.0) * 360deg;
+    }
 }

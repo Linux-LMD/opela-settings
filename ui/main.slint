@@ -10,6 +10,7 @@ import { DesktopState } from "desktop-state.slint";
 import { Segment } from "segmented-control.slint";
 import { Fact } from "fact-list.slint";
 import { NetworkUi, EthernetRow, WifiRow, SavedRow, VpnRow, IpFormData, PromptAnswer } from "network/network-ui.slint";
+import { BluetoothUi, BtDevice } from "bluetooth/bluetooth-ui.slint";
 import { AppearancePage } from "pages/appearance-page.slint";
 import { DisplayPage } from "pages/display-page.slint";
 import { DevicesPage } from "pages/devices-page.slint";
@@ -18,6 +19,7 @@ import { AboutPage } from "pages/about-page.slint";
 import { PlaceholderPage } from "pages/placeholder-page.slint";
 
 export { Theme, DesktopState, SettingsCatalog, SettingsTheme, Category, Segment, Fact }
+export { BluetoothUi, BtDevice }
 export { NetworkUi, EthernetRow, WifiRow, SavedRow, VpnRow, IpFormData, PromptAnswer }
 
 export component MainWindow inherits Window {
@@ -30,6 +32,13 @@ export component MainWindow inherits Window {
     callback search(string);
     // Flèches haut/bas dans la navigation (décalage -1 ou +1) : Rust choisit la catégorie voisine.
     callback step-category(int);
+
+    // Le client Bluetooth ne vit que pendant que sa page est affichée.
+    changed current-key => {
+        if (root.current-key != "devices") {
+            BluetoothUi.deactivate();
+        }
+    }
 
     title: "Réglages";
     no-frame: true;

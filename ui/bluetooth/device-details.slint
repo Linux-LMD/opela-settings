@@ -1,0 +1,71 @@
+// Détails d'un appareil connu : type, adresse, connexion automatique et suppression.
+// Propriétés : kind (libellé), address, trusted. Rappels : trust-toggled(bool), remove-requested().
+import { CheckOption } from "../check-option.slint";
+import { PushButton } from "../push-button.slint";
+import { Label } from "../label.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+
+export component DeviceDetails inherits VerticalLayout {
+    in property <string> kind;
+    in property <string> address;
+    in property <bool> trusted: false;
+
+    callback trust-toggled(bool);
+    callback remove-requested();
+
+    padding-bottom: 14px;
+    spacing: 14px;
+
+    Rectangle {
+        height: 1px;
+        background: SettingsTheme.divider;
+    }
+
+    HorizontalLayout {
+        spacing: 28px;
+        alignment: start;
+
+        VerticalLayout {
+            spacing: 2px;
+            Label {
+                text: "Type";
+                color: SettingsTheme.ink-muted;
+                font-size: SettingsTheme.font-small;
+            }
+            Label {
+                text: root.kind;
+                font-size: SettingsTheme.font-small;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 2px;
+            Label {
+                text: "Adresse";
+                color: SettingsTheme.ink-muted;
+                font-size: SettingsTheme.font-small;
+            }
+            Label {
+                text: root.address;
+                font-size: SettingsTheme.font-small;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            CheckOption {
+                text: "Connexion automatique";
+                checked: root.trusted;
+                toggled(on) => { root.trust-toggled(on); }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            PushButton {
+                text: "Supprimer l'appareil";
+                clicked => { root.remove-requested(); }
+            }
+        }
+    }
+}

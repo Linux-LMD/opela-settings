@@ -1,0 +1,103 @@
+// Tuile d'un appareil connecté (196 x 160) : icône, nom, état, batterie, déconnexion.
+// Propriétés : device, expanded (détails ouverts). Rappels : details-requested(), disconnect-requested().
+import { BtDevice, BluetoothUi } from "bluetooth-ui.slint";
+import { Icon } from "../icon.slint";
+import { Icons } from "../icons.slint";
+import { IconButton } from "../icon-button.slint";
+import { PushButton } from "../push-button.slint";
+import { Label } from "../label.slint";
+import { SettingsTheme } from "../settings-theme.slint";
+
+export component DeviceTile inherits Rectangle {
+    in property <BtDevice> device;
+    in property <bool> expanded: false;
+    property <bool> busy: root.device.operation != "";
+
+    callback details-requested();
+    callback disconnect-requested();
+
+    width: 196px;
+    height: 160px;
+    border-radius: SettingsTheme.radius;
+    background: SettingsTheme.card;
+    border-width: 1px;
+    border-color: root.expanded ? SettingsTheme.accent : SettingsTheme.card-border;
+
+    Icon {
+        x: 16px;
+        y: 16px;
+        size: 30px;
+        path: BluetoothUi.kind-icon(root.device.kind);
+        tint: SettingsTheme.ink-soft;
+    }
+
+    IconButton {
+        x: root.width - self.width - 8px;
+        y: 8px;
+        icon: Icons.more;
+        accessible-name: "Détails de " + root.device.name;
+        clicked => { root.details-requested(); }
+    }
+
+    Label {
+        x: 16px;
+        y: 56px;
+        width: root.width - 32px;
+        text: root.device.name;
+        font-weight: 600;
+    }
+
+    HorizontalLayout {
+        x: 16px;
+        y: 82px;
+        width: self.preferred-width;
+        height: 18px;
+        spacing: 6px;
+
+        Rectangle {
+            width: 8px;
+            height: 8px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 4px;
+            background: SettingsTheme.success;
+        }
+
+        Label {
+            text: "Connecté";
+            color: SettingsTheme.ink-muted;
+            font-size: SettingsTheme.font-small;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.device.battery >= 0: HorizontalLayout {
+        x: root.width - self.preferred-width - 16px;
+        y: 82px;
+        height: 18px;
+        spacing: 4px;
+
+        Icon {
+            y: 1px;
+            size: 16px;
+            path: Icons.battery;
+            tint: SettingsTheme.ink-muted;
+        }
+
+        Label {
+            text: root.device.battery + " %";
+            color: SettingsTheme.ink-muted;
+            font-size: SettingsTheme.font-small;
+            accessible-label: "Batterie " + self.text;
+        }
+    }
+
+    PushButton {
+        x: 16px;
+        y: root.height - self.height - 14px;
+        width: root.width - 32px;
+        height: 34px;
+        enabled: !root.busy;
+        text: root.busy ? "Déconnexion…" : "Déconnecter";
+        clicked => { root.disconnect-requested(); }
+    }
+}

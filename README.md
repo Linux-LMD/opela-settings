@@ -10,12 +10,12 @@ Application Paramètres d'Opela, en Rust et Slint (crate `opela-settings`). Elle
 | `ui/pages/` | une page par catégorie |
 | `ui/chrome/` | barre de titre et panneau de navigation |
 | `ui/*.slint` | briques réutilisables (voir ci-dessous), `settings-theme.slint` (jetons), `icons.slint` |
-| `ui/network_section.slint`, `ui/bluetooth_section.slint` | sections réseau et Bluetooth (placeholders « À venir ») |
+| `ui/network_section.slint`, `ui/network/` | section « Réseau et Internet » |
+| `ui/bluetooth_section.slint`, `ui/bluetooth/` | section Bluetooth et demande d'appairage |
 | `ui/desktop-state.slint` | réglages de `desktop.ini` vus par l'interface (propriétés et rappels `set-*`) |
 | `src/preferences.rs` | une action de l'utilisateur donne une clé et une valeur de `desktop.ini` |
 | `src/catalog.rs` | recherche (sans casse ni accents) et flèches dans la navigation |
-| `src/network.rs`, `src/bluetooth.rs` | `attach(&MainWindow)` : branchement des sections (à écrire) |
-| `qml/network/`, `qml/bluetooth/`, `src/*.cpp` | ancien code Qt des sections réseau et Bluetooth, spécification de leur portage |
+| `src/network.rs`, `src/bluetooth.rs` | `attach(&MainWindow)` : branchement des sections sur `opela::network` et `opela::bluetooth` |
 
 ## Ajouter une page
 1. Créer `ui/pages/son-page.slint` (racine `SettingsPage`, enfants : `SettingsCard` de `SettingsRow`).
@@ -38,7 +38,7 @@ valeur qu'on lui donne et signale les demandes de changement : il ne la modifie 
 `OPELA_SNAPSHOT_DIR=/tmp/captures cargo test -p opela-settings snapshot -- --ignored` écrit une image
 PPM par page, en clair et en sombre.
 
-## Reste à porter
-Les sections réseau et Bluetooth (voir `network_section.slint`, `bluetooth_section.slint`). Le
-`CMakeLists.txt` et `src/main.cpp` ne servent plus qu'à elles et ne compilent plus seuls : à supprimer
-avec le reste du C++.
+## Bluetooth
+Le client BlueZ ne vit que pendant que la page « Bluetooth et appareils » est affichée : la machine
+recherche alors des appareils, est visible et répond aux demandes d'appairage. Pour essayer sans
+matériel : `scripts/bluetooth/sim.py` (dépôt principal).

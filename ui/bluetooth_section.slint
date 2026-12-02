@@ -1,17 +1,293 @@
-// PLACEHOLDER de la section Bluetooth (wave 2 : adaptateur, appareils appairés et proches,
-// dialogue d'appairage). Remplacer ce composant par l'interface réelle, branchée par
-// `src/bluetooth.rs` (`attach`) ; la spécification est dans `qml/bluetooth/` et
-// `src/bluetooth_controller.cpp` tant qu'ils ne sont pas supprimés.
-// `DevicesPage` l'insère en tête de la page « Bluetooth et appareils ».
-import { EmptyState } from "@opela";
+// Section Bluetooth de « Bluetooth et appareils » : appareils connectés (tuiles), interrupteur,
+// appareils appairés, puis appareils à proximité. Branchée par `src/bluetooth.rs` (`attach`) à la
+// globale `BluetoothUi` (ui/bluetooth/bluetooth-ui.slint) ; `DevicesPage` l'insère en tête de la
+// page et affiche la demande d'appairage (`BluetoothDialog`) par-dessus.
 import { SettingsCard } from "settings-card.slint";
+import { SettingsRow } from "settings-row.slint";
+import { ToggleSwitch } from "toggle-switch.slint";
+import { PushButton } from "push-button.slint";
+import { IconButton } from "icon-button.slint";
+import { Spinner } from "spinner.slint";
+import { Pressable } from "pressable.slint";
+import { Icon } from "icon.slint";
+import { Label } from "label.slint";
+import { Icons } from "icons.slint";
+import { SettingsTheme } from "settings-theme.slint";
+import { BluetoothUi } from "bluetooth/bluetooth-ui.slint";
+import { DeviceTile } from "bluetooth/device-tile.slint";
+import { DeviceDetails } from "bluetooth/device-details.slint";
 
-export component BluetoothSection inherits SettingsCard {
-    preferred-height: 160px;
+export component BluetoothSection inherits VerticalLayout {
+    // Appareil dont les détails sont ouverts.
+    property <string> expanded-path;
+    // Tuiles : autant de colonnes que la largeur en permet (pas de `Flow` en Slint).
+    property <length> tile-width: 196px;
+    property <length> tile-height: 160px;
+    property <length> tile-gap: 8px;
+    property <int> columns: max(1, floor((root.width + root.tile-gap) / (root.tile-width + root.tile-gap)));
+    property <int> tile-count: BluetoothUi.connected.length + 1;
+    property <int> tile-rows: ceil(root.tile-count / root.columns);
 
-    EmptyState {
-        alignment: center;
-        title: "À venir";
-        description: "Le Bluetooth (appairage, casques, souris, manettes) arrive bientôt.";
+    function toggle-details(path: string) {
+        root.expanded-path = root.expanded-path == path ? "" : path;
+    }
+
+    spacing: SettingsTheme.gap;
+    init => { BluetoothUi.activate(); }
+
+    if BluetoothUi.error != "": SettingsCard {
+        SettingsRow {
+            icon: Icons.about;
+            title: "Un problème est survenu";
+            subtitle: BluetoothUi.error;
+
+            VerticalLayout {
+                alignment: center;
+                PushButton {
+                    text: "Fermer";
+                    clicked => { BluetoothUi.clear-error(); }
+                }
+            }
+        }
+    }
+
+    // Tuiles puis détails de l'appareil connecté choisi. Sans espacement propre : les lignes sans
+    // détails ne doivent rien ajouter.
+    if BluetoothUi.powered: VerticalLayout {
+        Rectangle {
+            preferred-height: root.tile-rows * root.tile-height + (root.tile-rows - 1) * root.tile-gap;
+
+            for device[index] in BluetoothUi.connected: DeviceTile {
+                x: mod(index, root.columns) * (root.tile-width + root.tile-gap);
+                y: floor(index / root.columns) * (root.tile-height + root.tile-gap);
+                device: device;
+                expanded: root.expanded-path == device.path;
+                details-requested => { root.toggle-details(device.path); }
+                disconnect-requested => { BluetoothUi.disconnect(device.path); }
+            }
+
+            Pressable {
+                x: mod(BluetoothUi.connected.length, root.columns) * (root.tile-width + root.tile-gap);
+                y: floor(BluetoothUi.connected.length / root.columns) * (root.tile-height + root.tile-gap);
+                width: root.tile-width;
+                height: root.tile-height;
+                focus-radius: SettingsTheme.radius;
+                accessible-name: "Ajouter un appareil";
+                clicked => { BluetoothUi.search(); }
+
+                Rectangle {
+                    border-radius: SettingsTheme.radius;
+                    background: parent.hovered ? SettingsTheme.fill : SettingsTheme.card;
+                    border-width: 1px;
+                    border-color: SettingsTheme.card-border;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 10px;
+
+                    Icon {
+                        x: (parent.width - self.width) / 2;
+                        size: 26px;
+                        path: Icons.add;
+                        tint: SettingsTheme.ink-soft;
+                    }
+
+                    Label {
+                        text: "Ajouter un appareil";
+                        color: SettingsTheme.ink-soft;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+
+        for device in BluetoothUi.connected: VerticalLayout {
+            if root.expanded-path == device.path: VerticalLayout {
+                padding-top: SettingsTheme.gap;
+
+                SettingsCard {
+                    VerticalLayout {
+                        SettingsRow {
+                            icon: BluetoothUi.kind-icon(device.kind);
+                            title: device.name;
+                            subtitle: "Connecté";
+                        }
+
+                        DeviceDetails {
+                            kind: BluetoothUi.kind-label(device.kind);
+                            address: device.address;
+                            trusted: device.trusted;
+                            trust-toggled(on) => { BluetoothUi.set-trusted(device.path, on); }
+                            remove-requested => { BluetoothUi.remove(device.path); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    SettingsCard {
+        SettingsRow {
+            icon: Icons.bluetooth;
+            title: "Bluetooth";
+            subtitle: !BluetoothUi.service-running ? "Le service Bluetooth (BlueZ) ne répond pas."
+                : !BluetoothUi.available ? "Aucun adaptateur Bluetooth détecté."
+                : BluetoothUi.powered && BluetoothUi.discoverable
+                    ? "Détectable sous le nom « " + BluetoothUi.adapter-name + " »"
+                : "Nom de cet appareil : « " + BluetoothUi.adapter-name + " »";
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: end;
+
+                Label {
+                    text: BluetoothUi.powered ? "Activé" : "Désactivé";
+                    font-size: SettingsTheme.font-small;
+                    vertical-alignment: center;
+                }
+
+                ToggleSwitch {
+                    accessible-name: "Bluetooth";
+                    enabled: BluetoothUi.available;
+                    opacity: self.enabled ? 1 : 0.55;
+                    checked: BluetoothUi.powered;
+                    toggled(on) => { BluetoothUi.set-powered(on); }
+                }
+            }
+        }
+    }
+
+    if BluetoothUi.powered && BluetoothUi.paired.length > 0: Label {
+        text: "Appareils appairés, non connectés";
+        font-weight: 600;
+    }
+
+    if BluetoothUi.powered && BluetoothUi.paired.length > 0: SettingsCard {
+        VerticalLayout {
+            for device[index] in BluetoothUi.paired: VerticalLayout {
+                property <bool> expanded: root.expanded-path == device.path;
+
+                SettingsRow {
+                    separator: index > 0;
+                    icon: BluetoothUi.kind-icon(device.kind);
+                    title: device.name;
+                    subtitle: "Appairé";
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+
+                        VerticalLayout {
+                            alignment: center;
+                            PushButton {
+                                enabled: device.operation == "";
+                                text: device.operation == "" ? "Connecter" : "Connexion…";
+                                clicked => { BluetoothUi.connect(device.path); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                icon: expanded ? Icons.chevron-up : Icons.chevron-down;
+                                accessible-name: (expanded ? "Masquer les détails de " : "Détails de ") + device.name;
+                                clicked => { root.toggle-details(device.path); }
+                            }
+                        }
+                    }
+                }
+
+                if expanded: DeviceDetails {
+                    kind: BluetoothUi.kind-label(device.kind);
+                    address: device.address;
+                    trusted: device.trusted;
+                    trust-toggled(on) => { BluetoothUi.set-trusted(device.path, on); }
+                    remove-requested => { BluetoothUi.remove(device.path); }
+                }
+            }
+        }
+    }
+
+    if BluetoothUi.powered: HorizontalLayout {
+        spacing: 8px;
+        height: 34px;
+
+        Label {
+            text: "Appareils à proximité";
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        if BluetoothUi.scanning: HorizontalLayout {
+            horizontal-stretch: 0;
+            alignment: end;
+            spacing: 6px;
+            VerticalLayout {
+                alignment: center;
+                Spinner { }
+            }
+            Label {
+                text: "Recherche en cours";
+                color: SettingsTheme.ink-muted;
+                font-size: SettingsTheme.font-small;
+                vertical-alignment: center;
+            }
+        }
+
+        if !BluetoothUi.scanning: PushButton {
+            text: "Rechercher";
+            clicked => { BluetoothUi.search(); }
+        }
+    }
+
+    if BluetoothUi.powered: SettingsCard {
+        VerticalLayout {
+            for device[index] in BluetoothUi.nearby: SettingsRow {
+                separator: index > 0;
+                icon: BluetoothUi.kind-icon(device.kind);
+                title: device.name;
+                subtitle: device.operation == "Pair" ? "Appairage en cours…"
+                    : BluetoothUi.strength-label(device.strength) == "" ? BluetoothUi.kind-label(device.kind)
+                    : BluetoothUi.kind-label(device.kind) + " · " + BluetoothUi.strength-label(device.strength);
+
+                VerticalLayout {
+                    alignment: center;
+                    PushButton {
+                        primary: device.operation != "Pair";
+                        text: device.operation == "Pair" ? "Annuler" : "Appairer";
+                        clicked => {
+                            if (device.operation == "Pair") {
+                                BluetoothUi.cancel-pairing(device.path);
+                            } else {
+                                BluetoothUi.pair(device.path);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if BluetoothUi.nearby.length == 0 && BluetoothUi.unnamed-count == 0: SettingsRow {
+                separator: false;
+                title: "Aucun appareil détecté";
+                subtitle: "Mettez l'appareil à ajouter en mode appairage.";
+            }
+
+            if BluetoothUi.unnamed-count > 0: SettingsRow {
+                separator: BluetoothUi.nearby.length > 0;
+                subtitle: BluetoothUi.show-unnamed ? "Les appareils sans nom sont affichés."
+                    : BluetoothUi.unnamed-count > 1 ? BluetoothUi.unnamed-count + " appareils sans nom ne sont pas affichés"
+                    : "1 appareil sans nom n'est pas affiché";
+
+                VerticalLayout {
+                    alignment: center;
+                    PushButton {
+                        text: BluetoothUi.show-unnamed ? "Les masquer" : "Tout afficher";
+                        clicked => { BluetoothUi.set-show-unnamed(!BluetoothUi.show-unnamed); }
+                    }
+                }
+            }
+        }
     }
 }
